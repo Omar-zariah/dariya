@@ -2,7 +2,7 @@ name: DARIYA CI
 
 on:
   push:
-    branches: [main, phase-1-security-stabilization]
+    branches: [main, phase-1-security-stabilization, codex/phase-3-workflows]
   pull_request:
     branches: [main]
 
@@ -23,12 +23,15 @@ jobs:
           node-version: '22'
       - run: npm ci --ignore-scripts
       - run: npm ci --prefix tools/db --ignore-scripts
+      - run: npm ci --prefix tools/visual --ignore-scripts
       - name: Start disposable Supabase with no linked project
         working-directory: tools/db
         run: |
           cp -R ../../supabase/migrations supabase/migrations
           ./node_modules/.bin/supabase start -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor >/dev/null 2>&1
       - run: pwsh -NoProfile -File tools/db/test-local.ps1
+        env:
+          DARIYA_BROWSER_TESTS: '1'
       - if: always()
         working-directory: tools/db
         run: ./node_modules/.bin/supabase stop >/dev/null 2>&1

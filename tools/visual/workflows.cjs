@@ -1,0 +1,236 @@
+// Disposable GitHub-hosted runner only. Never print raw URLs, tokens or page data.
+const { chromium } = require('playwright-core')
+const { createClient } = require('@supabase/supabase-js')
+const { randomUUID } = require('node:crypto')
+const { spawn } = require('node:child_process')
+const fs = require('node:fs')
+const env = process.env
+const api = 'http://127.0.0.1:54321'
+const base = 'http://127.0.0.1:3000'
+if (env.GITHUB_ACTIONS !== 'true' || env.TEST_SUPABASE_DISPOSABLE !== 'yes' ||
+    env.NEXT_PUBLIC_SUPABASE_URL !== api || env.TEST_SUPABASE_URL !== api ||
+    env.NEXT_PUBLIC_SITE_URL !== base || fs.existsSync('.env.local')) throw Error('Unsafe test target')
+const db = createClient(api, env.TEST_SUPABASE_SECRET_KEY, {
+  auth:{persistSession:false,autoRefreshToken:false},
+  global:{fetch:(u,o)=>{if(new URL(u).origin!==api) throw Error('External request')
+    return fetch(u,{...o,redirect:'error'})}}
+})
+const password = randomUUID()+'Aa2!'
+const fixture = {name:'fixture.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n% disposable test fixture\n%%EOF')}
+let browser, stage='startup', detail='setup'
+const summary=[]
+function check(value, reason) { if(!value) throw new Error('check:'+reason) }
+async function test(label, fn) {
+  stage=label
+  detail='setup'
+  try { await fn(); summary.push('PASS '+label) }
+  catch(e) {
+    process.exitCode=1
+    const reason = e.message?.startsWith('check:') ? e.message.slice(6) : e.name
+    const msg=stage+' / '+detail+' / '+reason
+    summary.push('FAIL '+msg)
+    console.log('::error title=Workflow::'+msg)
+  }
+}
+async function ok(query) {
+  const {error,data}=await query
+  check(!error,'database '+(error?.code||'error'))
+  return data
+}
+const row = (table,filter)=>ok(db.from(table).select('*').match(filter).single())
+async function visit(page,path) {
+  detail='GET '+path.split('?')[0].replace(/[a-f0-9-]{36}/g,'id')
+  const res=await page.goto(path,{waitUntil:'load'})
+  check(res.status()===200,'HTTP '+res.status())
+  await page.waitForLoadState('networkidle')
+  return new URL(page.url()).pathname
+}
+async function submit(page,path,selector,values={},label=Object.keys(values)[0]||'submit') {
+  await visit(page,path)
+  detail+=' '+label
+  const form=page.locator('form'+selector).first()
+  check(await form.count(),'form missing')
+  for(const [key,value] of Object.entries(values)){
+    detail='field '+key
+    const el=form.locator('[name="'+key+'"]').first()
+    const kind=await el.evaluate(e=>e.tagName==='SELECT'?'select':e.type)
+    if(kind==='select') await el.selectOption(value)
+    else if(kind==='checkbox') await el.setChecked(value)
+    else if(kind==='file') await el.setInputFiles(value)
+    else await el.fill(value)
+  }
+  detail=label
+  const invalid=await form.evaluate(f=>[...f.elements].find(e=>e.willValidate&&!e.validity.valid)?.name)
+  check(!invalid,'invalid '+invalid)
+  const pending=page.waitForResponse(r=>r.request().method()==='POST'&&r.url().startsWith(base+'/'))
+  await form.evaluate(f=>f.requestSubmit())
+  const response=await pending
+  check(response.status()<400,'http '+response.status())
+  const dest=response.headers()['x-action-redirect']||response.headers().location
+  if(dest) check(!/[?&]error=/.test(dest),'action rejected')
+  await page.waitForLoadState('networkidle')
+}
+async function pageFor() {
+  const context=await browser.newContext({baseURL:base})
+  context.setDefaultTimeout(8000)
+  await context.route('**/*',r=>[base,api].includes(new URL(r.request().url()).origin)?r.continue():r.abort())
+  return context.newPage()
+}
+const roles=['owner','admin','agent','provider']
+const pages={}, ids={},emails={}
+async function account(name) {
+  const role=name==='other'?'owner':name
+  const email=emails[name]=randomUUID()+'@example.com'
+  const {user}=await ok(db.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{full_name:'Fixture '+name}}))
+  ids[name]=user.id
+  await ok(db.from('profiles').update({role}).eq('id',user.id).select('id').single())
+  const page=pages[name]=await pageFor()
+  await submit(page,'/login',':has([name=password])',{email,password},'login')
+  await page.waitForURL('**/'+role+'/dashboard*')
+}
+async function run(){
+  for(let i=0;i<60;i++){
+    if(await fetch(base).then(r=>r.ok).catch(()=>false))break
+    await new Promise(resolve=>setTimeout(resolve,500))
+  }
+  browser=await chromium.launch({channel:'chrome',headless:true})
+  for(const name of [...roles,'other'])await test('login '+name,()=>account(name))
+  const {owner:o,admin:a,agent:g,provider:p,other:b}=pages
+  await test('registration',async()=>{
+    const page=await pageFor()
+    await submit(page,'/signup',':has([name=country])',{email:randomUUID()+'@example.com',password,full_name:'Fixture registration',phone:'+212600000001'},'signup')
+    await page.waitForURL('**/owner/dashboard*')
+    check((await row('profiles',{full_name:'Fixture registration'})).role==='owner','signup role')
+  })
+  for(const role of roles)await test(role+' routes',async()=>{
+    for(const dir of fs.readdirSync('src/app/'+role)){
+      const path='/'+role+'/'+dir
+      if(!fs.existsSync('src/app'+path+'/page.tsx'))continue
+      check(await visit(pages[role],path)===path,'unexpected redirect')
+      check(await pages[role].locator('h1').count()>0,'missing heading')
+    }
+    for(const other of roles.filter(r=>r!==role))
+      check(await visit(pages[role],'/'+other+'/dashboard')==='/'+role+'/dashboard','wrong role')
+  })
+  let property_id,provider_id
+  const own={owner_id:ids.owner}
+  await test('property intake',async()=>{
+    await submit(o,'/owner/properties',':has([name=property_type])',{name:'Fixture Tangier',city:'Tangier',address:'Synthetic test address',bedrooms:'2',surface_m2:'80'})
+    const home=await row('properties',own)
+    property_id=home.id
+    check(home.status==='pending_verification','wrong intake state')
+    await submit(o,'/owner/properties/'+property_id,':has([name=co_owner_names])',{co_owner_names:'Test contact'})
+    check((await row('properties',own)).co_owner_names==='Test contact','property edit')
+  })
+  const scoped={property_id}
+  await test('private documents',async()=>{
+    await submit(o,'/owner/documents',':has([name=file])',{property_id,category:'ownership',file:fixture})
+    const doc=await row('documents',scoped)
+    check(doc.verification_status==='pending_review','deed intake')
+    await visit(b,'/owner/documents')
+    check(!(await b.content()).includes(doc.storage_path),'foreign file')
+    await submit(a,'/admin/properties',':has([name=document_id])')
+    check((await row('documents',scoped)).verification_status==='verified','deed review')
+  })
+  await test('approve property',async()=>{
+    await submit(a,'/admin/properties',':has([name=property_id]):not(:has([name=reason]))')
+    check((await row('properties',own)).status==='active','activation')
+  })
+  await test('provider verification',async()=>{
+    const sp=await ok(db.from('service_providers').insert({profile_id:ids.provider,business_name:'Fixture technician',specialty:'Test'}).select().single())
+    provider_id=sp.id
+    await submit(a,'/admin/providers',':has([name=provider_id])')
+    check((await row('service_providers',{id:provider_id})).verified,'verification')
+  })
+  await test('maintenance lifecycle',async()=>{
+    const m='/owner/maintenance', staff='/admin/maintenance'
+    await submit(o,m,':has([name=title])',{property_id,title:'Test request',description:'Synthetic fixture request for integration tests'})
+    const req=await row('maintenance_requests',scoped)
+    const request_id=req.id
+    await submit(a,staff,':has([name=next_status][value=reviewed])',{},'review')
+    await submit(a,staff,':has([name=provider_id]):not(:has([name=scope]))',{request_id,provider_id},'assign')
+    await row('service_assignments',{request_id,provider_id})
+    await submit(p,'/provider/quotations',':has([name=scope])',{request_id,labor_amount:'100',materials_amount:'50',tax_amount:'0',coordination_fee_mad:'0',scope:'Test quote fixture'},'quote')
+    const q=await row('maintenance_quotes',{request_id})
+    check(Number(q.amount)===150,'quote total')
+    await submit(o,m,':has([name=decision][value=approved])',{},'approve')
+    for(const next of ['in_progress','completed','closed']){
+      await submit(next==='closed'?o:p,next==='closed'?m:'/provider/jobs',':has([name=next_status][value='+next+'])',{},next)
+      check((await row('maintenance_requests',{id:request_id})).status===next,'state')
+    }
+  })
+  await test('inspections and reports',async()=>{
+    await submit(o,'/owner/inspections',':has([name=inspection_type])',{property_id})
+    const i=await row('inspections',scoped)
+    await submit(a,'/admin/inspections',':has([name=agent_id])',{date:'2030-01-02',agent_id:ids.agent})
+    const path='/agent/inspections?selected='+i.id
+    for(const area of ['entrance','living_room','kitchen','bathroom','bedrooms','windows','doors','electricity','plumbing','general'])
+      await submit(g,path,':has([name=area][value='+area+']):has(select)',{condition:'not_checked'},area)
+    await submit(g,path,':has([name=file])',{file:fixture,caption:'Test fixture'})
+    await submit(g,path,':has([name=findings])',{findings:'Disposable test only. No actual inspection.'})
+    check((await row('inspections',{id:i.id})).status==='completed','completion')
+    for(const actor of [o,g,a,b,p]){
+      const res=await actor.request.get('/api/reports/inspection?id='+i.id)
+      check([o,g,a].includes(actor)?res.status()===200:[403,404].includes(res.status()),'report scope '+res.status())
+    }
+  })
+  const finance='/admin/finances'
+  await test('rentals and ledger',async()=>{
+    await submit(a,finance,':has([name=full_name])',{property_id,full_name:'Fixture tenant'})
+    const tenant_id=(await row('tenants',scoped)).id
+    await submit(a,finance,':has([name=tenant_id])',{property_id,tenant_id,start_date:'2026-01-01',monthly_rent:'1000'})
+    await row('rental_contracts',{tenant_id})
+    const date='2026-02-01'
+    await submit(a,finance,':has([name=reference]):has([name=date])',{property_id,date,amount:'1000',reference:'fixture-rent'})
+    await submit(a,finance,':has([name=note]):has([name=date])',{property_id,date,amount:'10',note:'fixture-expense'})
+    for(const actor of [o,b,a,p,g]){
+      const res=await actor.request.get('/api/reports/finance')
+      check(res.status()===([g,p].includes(actor)?403:200),'export status')
+      const csv=await res.text()
+      for(const marker of ['fixture-rent','fixture-expense'])check(csv.includes(marker)===[o,a].includes(actor),'ledger scope')
+    }
+  })
+  await test('utilities and subscription',async()=>{
+    await submit(a,finance,':has([name=period_month])',{property_id,period_month:'2026-01',amount:'100'})
+    await row('utility_bills',scoped)
+    await submit(a,finance,':has([name=owner_id])',{property_id,owner_id:ids.owner,plan_id:'basic'})
+    await row('subscriptions',scoped)
+  })
+  await test('payment review',async()=>{
+    await submit(o,'/owner/finances',':has([name=payment_type])',{property_id,amount:'100',reference_code:'Test only'})
+    const payment=await row('manual_payments',own)
+    check(payment.status==='pending','initial status')
+    await submit(a,finance,':has([name=status][value=failed])')
+    const reviewed=await row('manual_payments',own)
+    check(reviewed.status==='failed'&&reviewed.verified_by===ids.admin,'review')
+  })
+  await test('support ticket',async()=>{
+    await submit(o,'/owner/support',':has([name=subject])',{subject:'Test ticket',body:'Synthetic ticket content'})
+    await submit(a,'/admin/support',':has([name=ticket_id])',{status:'resolved'})
+    check((await row('support_tickets',{user_id:ids.owner})).status==='resolved','resolution')
+  })
+  await test('inquiry',async()=>{
+    await submit(await pageFor(),'/',':has([name=consent_accepted])',{full_name:'Testing contact',email:emails.other,message:'Synthetic test inquiry',consent_accepted:true})
+    await submit(a,'/admin/support',':has([name=inquiry_id])',{status:'contacted'})
+    check((await row('contact_inquiries',{email:emails.other})).status==='contacted','inquiry status')
+  })
+  await test('owner isolation',async()=>{
+    check(!!property_id,'missing home')
+    for(const path of ['properties','maintenance','finances','inspections','properties/'+property_id]){
+      const res=await b.goto('/owner/'+path)
+      check([200,404].includes(res.status()),'unexpected HTTP status')
+      check(!(await b.content()).includes('Fixture Tangier'),'foreign property')
+    }
+  })
+  await test('suspension',async()=>{
+    await submit(a,'/admin/customers',':has([name=user_id][value="'+ids.owner+'"])',{},'suspend')
+    check(await visit(o,'/owner/dashboard')==='/login','session not blocked')
+    check((await o.request.get('/api/reports/finance')).status()===403,'suspended export')
+  })
+}
+const server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1'],{stdio:'ignore'})
+run().catch(()=>{process.exitCode=1; console.log('::error::Browser setup failed')}).finally(async()=>{
+  server.kill()
+  await browser?.close()
+  if(env.GITHUB_STEP_SUMMARY)fs.appendFileSync(env.GITHUB_STEP_SUMMARY,summary.map(line=>'- '+line).join('\n')+'\n')
+})
