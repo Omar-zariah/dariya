@@ -24,6 +24,15 @@ function isPublic(pathname: string) {
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   let response = NextResponse.next({ request });
+  // Keep redirects on the browser's original host, including behind a proxy.
+  // Forward refreshed session cookies even when no page is rendered.
+  function localRedirect(path: string) {
+    const redirect = new NextResponse(null, {status: 307, headers: {
+      Location: path, 'Cache-Control': 'private, no-store',
+    }});
+    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+    return redirect;
+  }
 
   // Invalidate any obsolete local dev cookie immediately
   if (request.cookies.has('dariya_dev_session')) {
@@ -38,7 +47,7 @@ export async function middleware(request: NextRequest) {
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = '/login';
       loginUrl.searchParams.set('error', 'Service indisponible');
-      return NextResponse.redirect(loginUrl);
+      return localRedirect(loginUrl.pathname + loginUrl.search);
     }
     return response;
   }
@@ -73,13 +82,13 @@ export async function middleware(request: NextRequest) {
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = '/login';
       loginUrl.searchParams.set('next', pathname);
-      return NextResponse.redirect(loginUrl);
+      return localRedirect(loginUrl.pathname + loginUrl.search);
     }
     return response;
   }
 
   // Authenticated user: resolve authoritative role & suspension state from DB
-  let role = 'owner';
+  let role: string | undefined;
   let isSuspended = false;
 
   if (supabase) {
@@ -89,19 +98,17 @@ export async function middleware(request: NextRequest) {
         .select('role, is_suspended')
         .eq('id', user.id)
         .maybeSingle();
-      if (profile?.role) role = profile.role;
+      if (profile?.role && Object.hasOwn(ROLE_HOME, profile.role)) role = profile.role;
       if (profile?.is_suspended) isSuspended = true;
     } catch {
-      // Fail closed on protected routes if DB profile check fails?
-      // Keep default owner, currentUser() on the page will still enforce DB check.
+      // Leave the role unresolved. Protected routes fail closed below.
     }
   }
 
-  if (isSuspended && !isPublic(pathname)) {
-    const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = '/login';
-    loginUrl.searchParams.set('error', 'Votre compte est suspendu.');
-    return NextResponse.redirect(loginUrl);
+  if (!role || isSuspended) {
+    if (isPublic(pathname)) return response;
+    return localRedirect('/login?error=' + encodeURIComponent(isSuspended
+      ? 'Votre compte est suspendu.' : 'Profil indisponible.'));
   }
 
   const home = ROLE_HOME[role] ?? '/owner/dashboard';
@@ -111,13 +118,13 @@ export async function middleware(request: NextRequest) {
     !isSuspended &&
     (pathname === '/login' || pathname === '/signup' || pathname === '/app' || pathname.startsWith('/app/'))
   ) {
-    return NextResponse.redirect(new URL(home, request.url));
+    return localRedirect(home);
   }
 
   // Enforce strict role isolation
   for (const { prefix, role: required } of ROLE_PREFIXES) {
     if (pathname.startsWith(prefix) && role !== required) {
-      return NextResponse.redirect(new URL(home, request.url));
+      return localRedirect(home);
     }
   }
 

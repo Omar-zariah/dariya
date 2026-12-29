@@ -116,55 +116,22 @@ export async function acceptInvitation(fd: FormData) {
     email: inv.email,
     password,
     email_confirm: true,
+    app_metadata: { dariya_invitation_id: inv.id },
     user_metadata: { full_name, phone },
   });
 
   if (createErr || !createdUser?.user) {
-    fail(`/invite?token=${encodeURIComponent(token)}`, createErr?.message || 'Impossible de créer le compte (e-mail peut-être déjà utilisé).');
+    fail('/login', 'Impossible d’activer cette invitation. Contactez votre administrateur.');
   }
 
-  const newUserId = createdUser.user.id;
+  // Database provisioning is atomic with Auth creation (migration 012).
+  const { data: accepted, error: checkError } = await admin.from('user_invitations')
+    .select('accepted_by').eq('id', inv.id).eq('accepted_by', createdUser.user.id).single();
+  if (checkError || !accepted) fail('/login', 'Activation incomplète. Contactez votre administrateur.');
 
-  // Assign role from verified invitation record ONLY
-  await admin
-    .from('profiles')
-    .upsert({
-      id: newUserId,
-      full_name,
-      phone: phone || inv.contact_phone || null,
-      country: 'Maroc',
-      language: 'fr',
-      role: inv.role,
-    });
-
-  // If provider invitation, create linked service_providers row
-  if (inv.role === 'provider') {
-    await admin.from('service_providers').insert({
-      profile_id: newUserId,
-      business_name: inv.business_name || full_name,
-      specialty: inv.specialty || 'Maintenance générale',
-      contact_phone: phone || inv.contact_phone || null,
-      verified: false, // Operational verification still required
-    });
-  }
-
-  // Mark invitation single-use consumed
-  await admin
-    .from('user_invitations')
-    .update({ accepted_at: new Date().toISOString(), accepted_by: newUserId })
-    .eq('id', inv.id);
-
-  await recordActivity({
-    actorId: newUserId,
-    action: 'user_invitation_accepted',
-    entityType: 'user_invitations',
-    entityId: inv.id,
-    details: { role: inv.role, email: inv.email },
-  });
-
-  // Sign in the newly created user
   const db = await supabaseServer();
-  await db.auth.signInWithPassword({ email: inv.email, password });
+  const { error: signInError } = await db.auth.signInWithPassword({ email: inv.email, password });
+  if (signInError) fail('/login', 'Compte activé. Veuillez vous connecter.');
 
   redirect(roleHome(inv.role) + '?notice=' + encodeURIComponent('Compte activé via invitation administrateur.'));
 }

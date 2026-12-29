@@ -28,7 +28,7 @@ jobs:
         working-directory: tools/db
         run: |
           cp -R ../../supabase/migrations supabase/migrations
-          ./node_modules/.bin/supabase start -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor >/dev/null 2>&1
+          ./node_modules/.bin/supabase start -x realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor >/dev/null 2>&1
       - run: pwsh -NoProfile -File tools/db/test-local.ps1
         env:
           DARIYA_BROWSER_TESTS: '1'

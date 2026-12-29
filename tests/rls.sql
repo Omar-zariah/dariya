@@ -11,10 +11,24 @@ end $$;
 create function pg_temp.uid(n int) returns uuid language sql as $$
  select ('00000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid $$;
 insert into auth.users(id) select pg_temp.uid(i) from generate_series(1,7) i;
+insert into auth.users(id,raw_user_meta_data) values(pg_temp.uid(91),'{"role":"admin","dariya_invitation_id":"fake"}');
+select pg_temp.check_ok((select role='owner' from profiles where id=pg_temp.uid(91)),'public metadata ignored');
 update profiles set role=case when id=pg_temp.uid(3) then 'admin'
  when id in (pg_temp.uid(4),pg_temp.uid(5)) then 'provider'
  when id in (pg_temp.uid(6),pg_temp.uid(7)) then 'agent' else 'owner' end
  where id in (select pg_temp.uid(i) from generate_series(1,7) i);
+insert into user_invitations(id,email,role,token_hash,invited_by,expires_at)
+ values(pg_temp.uid(92),'invited@example.com','provider','fixture',pg_temp.uid(3),now()+interval '1 hour');
+insert into auth.users(id,email,raw_app_meta_data)
+ values(pg_temp.uid(93),'invited@example.com',jsonb_build_object('dariya_invitation_id',pg_temp.uid(92)));
+select pg_temp.check_ok((select role='provider' from profiles where id=pg_temp.uid(93)),'invited role');
+select pg_temp.check_ok((select not verified from service_providers where profile_id=pg_temp.uid(93)),'no automatic vetting');
+do $$ begin
+ insert into auth.users(id,email,raw_app_meta_data)
+   values(pg_temp.uid(94),'invited@example.com',jsonb_build_object('dariya_invitation_id',pg_temp.uid(92)));
+ raise exception 'Invitation reused';
+exception when raise_exception then if sqlerrm <> 'Invitation unavailable' then raise; end if; end $$;
+select pg_temp.check_ok(not exists(select from profiles where id=pg_temp.uid(94)),'no orphan profile');
 insert into properties(id,owner_id,name,address,assigned_agent_id)
  values(pg_temp.uid(11),pg_temp.uid(1),'Test A','Fixture',pg_temp.uid(6)),
  (pg_temp.uid(12),pg_temp.uid(2),'Test B','Fixture',null);
@@ -34,6 +48,8 @@ insert into maintenance_quotes(id,request_id,provider_id,scope,amount,status)
 set local role authenticated;
 select set_config('request.jwt.claim.sub',pg_temp.uid(1)::text,true);
 select pg_temp.check_ok((select count(*)=1 from properties),'owner scope');
+select pg_temp.deny($q$insert into user_invitations(email,role,token_hash,invited_by,expires_at)
+ values('fixture@example.com','admin','test',auth.uid(),now()+interval '1 hour')$q$);
 select pg_temp.deny($q$insert into properties(owner_id,name,address,verification_status)
  values(auth.uid(),'Test','Fixture','verified')$q$);
 select pg_temp.deny($q$insert into inspections(property_id,requested_by,agent_id)

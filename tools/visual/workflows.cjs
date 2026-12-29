@@ -113,15 +113,20 @@ async function run(){
       check(await visit(pages[role],path)===path,'unexpected redirect')
       check(await pages[role].locator('h1').count()>0,'missing heading')
     }
+  })
+  for(const role of roles)await test(role+' redirects',async()=>{
     for(const other of roles.filter(r=>r!==role)){
       detail='cross-role '+other
       const res=await pages[role].request.get('/'+other+'/dashboard',{maxRedirects:0})
       check([307,308].includes(res.status()),'redirect status '+res.status())
       const location=new URL(res.headers().location,base)
+      check(location.origin===base,'redirect origin changed')
       check(location.pathname==='/'+role+'/dashboard','unexpected destination '+location.pathname.replace(/[^a-z/]/gi,''))
       const actual=await visit(pages[role],'/'+other+'/dashboard')
       check(actual==='/'+role+'/dashboard','browser destination '+actual.replace(/[^a-z/]/gi,''))
     }
+  })
+  for(const role of roles)await test(role+' profile',async()=>{
     await submit(pages[role],'/'+role+'/settings',':has([name=full_name])',{full_name:'Updated '+role},'profile')
     check((await row('profiles',{id:ids[role]})).full_name==='Updated '+role,'profile persistence')
   })
@@ -280,6 +285,30 @@ async function run(){
   await test('logout',async()=>{
     await submit(b,'/owner/dashboard',':has-text("Se déconnecter")')
     check(await visit(b,'/owner/dashboard')==='/login','session retained')
+  })
+  await test('password recovery',async()=>{
+    const page=await pageFor()
+    await submit(page,'/forgot-password',':has([name=email])',{email:emails.other},'reset request')
+    detail='local mail delivery'
+    const mail=async path=>(await fetch('http://127.0.0.1:54324/api/v1/'+path,{redirect:'error'})).json()
+    let message
+    for(let i=0;i<15 && !message;i++){
+      const {messages}=await mail('messages')
+      message=messages.find(m=>m.To.some(t=>t.Address===emails.other))
+      if(!message)await new Promise(r=>setTimeout(r,500))
+    }
+    check(message,'no recovery email')
+    const {HTML}=await mail('message/'+message.ID)
+    const href=HTML.match(/href="([^"]+\/auth\/v1\/verify[^"]+)"/)?.[1]?.replaceAll('&amp;','&')
+    check(href && new URL(href).origin===api,'unexpected recovery origin')
+    detail='callback'
+    await page.goto(href)
+    await page.waitForURL('**/reset-password*')
+    const replacement=randomUUID()+'bB1!'
+    await submit(page,'/reset-password',':has([name=password])',{password:replacement},'update password')
+    const fresh=await pageFor()
+    await submit(fresh,'/login',':has([name=password])',{email:emails.other,password:replacement},'updated credentials')
+    await fresh.waitForURL('**/owner/dashboard*')
   })
 }
 const server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1'],{stdio:'ignore'})
