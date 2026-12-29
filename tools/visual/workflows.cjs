@@ -42,7 +42,7 @@ async function visit(page,path) {
   detail='GET '+path.split('?')[0].replace(/[a-f0-9-]{36}/g,'id')
   const res=await page.goto(path,{waitUntil:'load'})
   check(res.status()===200,'HTTP '+res.status())
-  await page.waitForLoadState('networkidle')
+  await page.locator('[aria-busy=true]').first().waitFor({state:'detached'})
   return new URL(page.url()).pathname
 }
 async function submit(page,path,selector,values={},label=Object.keys(values)[0]||'submit') {
@@ -68,7 +68,11 @@ async function submit(page,path,selector,values={},label=Object.keys(values)[0]|
   check(response.status()<400,'http '+response.status())
   const dest=response.headers()['x-action-redirect']||response.headers().location
   if(dest) check(!/[?&]error=/.test(dest),'action rejected')
-  await page.waitForLoadState('networkidle')
+  await response.finished()
+  if (dest) {
+    const target=new URL(dest.split(';')[0],base)
+    await page.waitForURL(u=>u.pathname===target.pathname)
+  }
 }
 async function pageFor() {
   const context=await browser.newContext({baseURL:base})
@@ -109,8 +113,17 @@ async function run(){
       check(await visit(pages[role],path)===path,'unexpected redirect')
       check(await pages[role].locator('h1').count()>0,'missing heading')
     }
-    for(const other of roles.filter(r=>r!==role))
-      check(await visit(pages[role],'/'+other+'/dashboard')==='/'+role+'/dashboard','wrong role')
+    for(const other of roles.filter(r=>r!==role)){
+      detail='cross-role '+other
+      const res=await pages[role].request.get('/'+other+'/dashboard',{maxRedirects:0})
+      check([307,308].includes(res.status()),'redirect status '+res.status())
+      const location=new URL(res.headers().location,base)
+      check(location.pathname==='/'+role+'/dashboard','unexpected destination '+location.pathname.replace(/[^a-z/]/gi,''))
+      const actual=await visit(pages[role],'/'+other+'/dashboard')
+      check(actual==='/'+role+'/dashboard','browser destination '+actual.replace(/[^a-z/]/gi,''))
+    }
+    await submit(pages[role],'/'+role+'/settings',':has([name=full_name])',{full_name:'Updated '+role},'profile')
+    check((await row('profiles',{id:ids[role]})).full_name==='Updated '+role,'profile persistence')
   })
   let property_id,provider_id
   const own={owner_id:ids.owner}
@@ -153,6 +166,10 @@ async function run(){
     await submit(p,'/provider/quotations',':has([name=scope])',{request_id,labor_amount:'100',materials_amount:'50',tax_amount:'0',coordination_fee_mad:'0',scope:'Test quote fixture'},'quote')
     const q=await row('maintenance_quotes',{request_id})
     check(Number(q.amount)===150,'quote total')
+    check((await row('maintenance_requests',{id:request_id})).status==='quoted','provider transition')
+    await submit(o,m,':has([name=decision][value=rejected])',{},'reject')
+    check((await row('maintenance_requests',{id:request_id})).status==='reviewed','reject state')
+    await submit(a,staff,':has([name=scope])',{request_id,provider_id,amount:'125',scope:'Revised fixture quote'},'revised quote')
     await submit(o,m,':has([name=decision][value=approved])',{},'approve')
     for(const next of ['in_progress','completed','closed']){
       await submit(next==='closed'?o:p,next==='closed'?m:'/provider/jobs',':has([name=next_status][value='+next+'])',{},next)
@@ -165,7 +182,9 @@ async function run(){
     await submit(a,'/admin/inspections',':has([name=agent_id])',{date:'2030-01-02',agent_id:ids.agent})
     const path='/agent/inspections?selected='+i.id
     for(const area of ['entrance','living_room','kitchen','bathroom','bedrooms','windows','doors','electricity','plumbing','general'])
-      await submit(g,path,':has([name=area][value='+area+']):has(select)',{condition:'not_checked'},area)
+      await submit(g,path,':has([name=area][value='+area+']):has(select)',{condition:area==='doors'?'attention':'not_checked',notes:'Test only'},area)
+    await submit(g,path,':has(input[name=area][value=doors]):has(input[name=condition])',{},'anomaly')
+    await row('maintenance_requests',{property_id,created_by:ids.agent})
     await submit(g,path,':has([name=file])',{file:fixture,caption:'Test fixture'})
     await submit(g,path,':has([name=findings])',{findings:'Disposable test only. No actual inspection.'})
     check((await row('inspections',{id:i.id})).status==='completed','completion')
@@ -222,10 +241,45 @@ async function run(){
       check(!(await b.content()).includes('Fixture Tangier'),'foreign property')
     }
   })
+  await test('notifications',async()=>{
+    await submit(o,'/owner/notifications',':has([name=id])',{},'read one')
+    check((await ok(db.from('notifications').select('id').eq('user_id',ids.owner).not('read_at','is',null))).length===1,'read one')
+    await submit(o,'/owner/notifications',':has-text("Tout marquer")',{},'read all')
+    check(!(await ok(db.from('notifications').select('id').eq('user_id',ids.owner).is('read_at',null))).length,'unread left')
+  })
+  await test('invitation',async()=>{
+    const email=randomUUID()+'@example.com'
+    await submit(a,'/admin/customers',':has([name=role])',{role:'provider',email,business_name:'Invitation Fixture',specialty:'Test'})
+    await a.waitForURL(u=>u.searchParams.has('notice'))
+    const link=new URL(a.url()).searchParams.get('notice').match(/\/invite\?token=[a-f0-9]{64}/)?.[0]
+    check(!!link,'invitation link')
+    const invited=await pageFor()
+    await submit(invited,link,':has([name=token])',{full_name:'Invited Fixture',password},'activate')
+    check(new URL(invited.url()).pathname==='/provider/dashboard','landing')
+    const invite=await row('user_invitations',{email})
+    check(!!invite.accepted_at,'unused invitation')
+    check((await row('service_providers',{profile_id:invite.accepted_by})).verified===false,'unverified provider')
+  })
+  await test('plan pricing',async()=>{
+    await submit(a,finance,':has([name=plan_id][value=basic])',{price:'105'})
+    check(Number((await row('subscription_plans',{id:'basic'})).monthly_mad)===105,'plan price')
+  })
+  await test('inspection cancellation',async()=>{
+    await submit(o,'/owner/inspections',':has([name=inspection_type])',{property_id,inspection_type:'move_in'})
+    const appointment=await row('inspections',{property_id,inspection_type:'move_in'})
+    await submit(a,'/admin/inspections',':has([name=reason]):has([name=inspection_id][value="'+appointment.id+'"])')
+    check((await row('inspections',{id:appointment.id})).status==='cancelled','cancel')
+  })
   await test('suspension',async()=>{
     await submit(a,'/admin/customers',':has([name=user_id][value="'+ids.owner+'"])',{},'suspend')
     check(await visit(o,'/owner/dashboard')==='/login','session not blocked')
     check((await o.request.get('/api/reports/finance')).status()===403,'suspended export')
+    await submit(a,'/admin/customers',':has([name=user_id][value="'+ids.owner+'"])',{},'reactivate')
+    check(await visit(o,'/owner/dashboard')==='/owner/dashboard','reactivation')
+  })
+  await test('logout',async()=>{
+    await submit(b,'/owner/dashboard',':has-text("Se déconnecter")')
+    check(await visit(b,'/owner/dashboard')==='/login','session retained')
   })
 }
 const server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1'],{stdio:'ignore'})

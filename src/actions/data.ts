@@ -362,29 +362,7 @@ export async function createQuote(fd: FormData) {
   });
   if (error) fail(fallback, error.message);
 
-  // Advance request to quoted
-  await db.from('maintenance_requests').update({ status: 'quoted', updated_at: new Date().toISOString() }).eq('id', request_id);
-
-  // Notify owner
-  const { data: req } = await db.from('maintenance_requests').select('title, property_id, properties(owner_id, name)').eq('id', request_id).maybeSingle();
-  if (req) {
-    const p: any = Array.isArray(req.properties) ? req.properties[0] : req.properties;
-    if (p?.owner_id) {
-      await notifyUser({
-        userId: p.owner_id,
-        title: 'Nouveau devis travaux à valider',
-        body: `Un devis détaillé de ${amount} MAD a été émis pour "${req.title}". Veuillez vous connecter pour le valider.`,
-      });
-      await recordActivity({
-        actorId: user.id,
-        propertyId: req.property_id,
-        action: 'quote_issued',
-        entityType: 'maintenance_quotes',
-        entityId: quoteId,
-        details: { amount, labor_amount, materials_amount, request_title: req.title },
-      });
-    }
-  }
+  // The quote trigger transitions the request, logs the event and notifies its owner.
 
   revalidatePath('/admin/maintenance');
   revalidatePath('/provider/quotations');

@@ -4,7 +4,6 @@ import { money, dateText } from '@/lib/i18n';
 import { Card, Alert, Empty, Field, Status } from '@/components/ui';
 import { TrendingUp, TrendingDown, Wallet, Download, CreditCard, PlusCircle, CheckCircle, Clock, Zap } from 'lucide-react';
 import { recordManualPayment } from '@/actions/data';
-import Link from 'next/link';
 
 export default async function OwnerFinances({ searchParams }: { searchParams: Promise<{ error?: string; notice?: string }> }) {
   const { db, user } = await currentUser();
@@ -64,9 +63,9 @@ export default async function OwnerFinances({ searchParams }: { searchParams: Pr
           </h1>
           <p className="muted">Revenus locatifs, dépenses de maintenance, factures de charges et règlements de vos biens à Tanger.</p>
         </div>
-        <Link href="/api/reports/finance" className="btn light" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <a download href="/api/reports/finance" className="btn light" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <Download size={16} /> Exporter le grand livre (CSV)
-        </Link>
+        </a>
       </div>
 
       <Alert searchParams={params} />
@@ -178,7 +177,7 @@ export default async function OwnerFinances({ searchParams }: { searchParams: Pr
             </Field>
 
             <div className="grid-2" style={{ gap: 12 }}>
-              <Field name="amount" label="Montant versé (MAD)" type="number" min={1} step="10" placeholder="Ex: 1200" required />
+              <Field name="amount" label="Montant versé (MAD)" type="number" min={0.01} step="0.01" placeholder="Ex: 1200" required />
               <Field name="method" label="Mode de versement" required>
                 <option value="bank_transfer">Virement bancaire (RIB Maroc)</option>
                 <option value="wafa_cash">Wafa Cash / Cash Plus</option>
