@@ -1,7 +1,7 @@
 'use client';
 import { copy } from '@/lib/copy';
 import type { Lang } from '@/lib/i18n';
-import { Locales } from '@/components/identity';
+import { Locales, Wordmark } from '@/components/identity';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -43,10 +43,7 @@ export function SignupForm({ lang,error, notice, configured }: SignupFormProps) 
       {/* Brand Header */}
       <div className="auth-brand-wrap">
         <Locales lang={lang} path="/signup"/>
-        <Link href="/" className="brand">
-          <span style={{ color: 'var(--gold)', fontSize: 24, marginRight: 6 }}>✦</span>
-          <span>DARI<span className="brand-mark">Y</span>A</span>
-        </Link>
+        <Wordmark/>
         <span className="auth-brand-badge">{l("Espace Propriétaire • Tanger","Owner portal • Tangier","فضاء المالك • طنجة")}</span>
       </div>
 

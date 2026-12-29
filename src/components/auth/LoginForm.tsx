@@ -1,7 +1,7 @@
 'use client';
 import { copy } from '@/lib/copy';
 import type { Lang } from '@/lib/i18n';
-import { Locales } from '@/components/identity';
+import { Locales, Wordmark } from '@/components/identity';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -34,13 +34,8 @@ export function LoginForm({ lang,error, notice, configured }: LoginFormProps) {
   return (
     <div className="auth-shell">
       {/* Brand Header */}
-      <div className="auth-brand-header"><Locales lang={lang} path="/login"/>
-        <Link href="/" className="auth-logo-link">
-          <span className="auth-logo-star">✦</span>
-          <span className="auth-logo-word">
-            DARI<span className="auth-logo-mark">Y</span>A
-          </span>
-        </Link>
+      <div className="auth-brand-wrap"><Locales lang={lang} path="/login"/>
+        <Wordmark/>
         <p className="auth-brand-sub">{l("Votre patrimoine à Tanger, géré en toute confiance","Care for your property in Tangier","العناية بعقارك في طنجة")}</p>
       </div>
 
@@ -192,7 +187,7 @@ export function LoginForm({ lang,error, notice, configured }: LoginFormProps) {
       <div className="auth-trust-strip">
         <div className="auth-trust-item">
           <ShieldCheck size={14} className="auth-trust-icon" />
-          <span>PostgreSQL Row-Level Security</span>
+          <span>{l('Accès par compte','Account-based access','وصول حسب الحساب')}</span>
         </div>
         <div className="auth-trust-item">
           <span className="auth-trust-dot" />

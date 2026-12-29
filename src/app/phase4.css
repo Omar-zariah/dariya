@@ -134,3 +134,14 @@ html[lang=ar] body{--display:'Noto Sans Arabic Variable',sans-serif;font-family:
  .coast-actions{gap:12px}
  .coast-actions a{gap:6px;font-size:12px}
 }
+.auth-page{--forest:var(--ink);--forest-hover:var(--clay)}
+.auth-page .auth-shell{width:min(100%,480px)}
+.auth-page .auth-card{background:white;border-radius:18px;border:1px solid var(--line)}
+.auth-page .auth-brand-wrap{gap:10px}
+.auth-page .auth-switch-text{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.auth-page .auth-submit-btn{background:var(--ink);box-shadow:none}
+.auth-page .auth-submit-btn:hover:not(:disabled){background:var(--clay)}
+@media(max-width:540px){
+ .auth-page .auth-fields-row{display:grid;grid-template-columns:minmax(0,1fr)}
+ .auth-page :is(.auth-input,.auth-select){font-size:16px}
+}
