@@ -25,7 +25,7 @@ drop policy if exists providers_read on public.service_providers;
 create policy providers_read on public.service_providers for select to authenticated using(
  public.is_admin() or profile_id=(select auth.uid()) or exists(
  select 1 from public.service_assignments sa join public.maintenance_requests mr on mr.id=sa.request_id
- where sa.provider_id=id and public.owns_property(mr.property_id)));
+ where sa.provider_id=service_providers.id and public.owns_property(mr.property_id)));
 drop policy if exists inspection_read on public.inspections;
 create policy inspection_read on public.inspections for select to authenticated using(
  public.can_view_property(property_id) or agent_id=(select auth.uid()));

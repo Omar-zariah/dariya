@@ -55,7 +55,7 @@ export default async function ProviderSettingsPage({ searchParams }: { searchPar
                 <strong>Corps d&apos;état / Spécialité :</strong> {sp?.specialty || 'Plomberie, Électricité, Serrurerie, Peinture'}
               </div>
               <div style={{ padding: 12, background: sp?.verified ? 'rgba(16,185,129,0.1)' : 'rgba(245,158,11,0.1)', borderRadius: 8, color: sp?.verified ? '#065F46' : '#B45309' }}>
-                <strong>Vérification DARIYA :</strong> {sp?.verified ? '✓ Partenaire Qualifié & Vérifié (Assurance RC Pro active)' : '⏳ Dossier en cours de revue réglementaire'}
+                <strong>Vérification DARIYA :</strong> {sp?.verified ? '✓ Prestataire référencé par DARIYA' : '⏳ Dossier en cours de revue'}
               </div>
             </div>
           </Card>

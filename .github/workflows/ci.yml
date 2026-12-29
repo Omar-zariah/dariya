@@ -1,0 +1,55 @@
+name: DARIYA CI
+
+on:
+  push:
+    branches: [main, phase-1-security-stabilization]
+  pull_request:
+    branches: [main]
+
+jobs:
+  isolated-supabase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      SUPABASE_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: npm ci --prefix tools/db --ignore-scripts
+      - name: Start disposable Supabase with no linked project
+        working-directory: tools/db
+        run: |
+          cp -R ../../supabase/migrations supabase/migrations
+          ./node_modules/.bin/supabase start -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor >/dev/null 2>&1
+      - run: pwsh -NoProfile -File tools/db/test-local.ps1
+      - if: always()
+        working-directory: tools/db
+        run: ./node_modules/.bin/supabase stop >/dev/null 2>&1
+
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - run: npm run test:schema
+      - run: npm run test:postgres
+      - run: npm audit --audit-level=high
+      - run: node scripts/verify-structure.mjs
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: placeholder-anon-key
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000

@@ -55,37 +55,38 @@ export default async function OwnerSettings({ searchParams }: { searchParams: Pr
             <Shield size={18} color="#C87955" /> Mon abonnement DARIYA
           </h2>
 
-          <div style={{ background: 'var(--surface-2)', padding: '16px', borderRadius: 8, marginBottom: 14 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <strong style={{ fontSize: 16, color: 'var(--ink)' }}>
-                {plan?.name ? `Formule ${plan.name}` : 'Formule DARIYA Care'}
-              </strong>
-              <Status value={sub?.status || 'active'} />
+          {sub ? (
+            <div style={{ background: 'var(--surface-2)', padding: '16px', borderRadius: 8, marginBottom: 14 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <strong style={{ fontSize: 16, color: 'var(--ink)' }}>
+                  {plan?.name ? `Formule ${plan.name}` : 'Formule sélectionnée'}
+                </strong>
+                <Status value={sub.status} />
+              </div>
+              <p className="small muted" style={{ marginTop: 6, lineHeight: 1.4 }}>
+                {plan?.details || 'Détails de la formule disponibles auprès de votre conseiller.'}
+              </p>
             </div>
-            <p className="small muted" style={{ marginTop: 6, lineHeight: 1.4 }}>
-              {plan?.details || 'Accès plateforme, suivi technique, carnet de santé numérique, gestion des devis et inspections sur site à Tanger.'}
-            </p>
-          </div>
+          ) : (
+            <div style={{ background: 'var(--surface-2)', padding: '16px', borderRadius: 8, marginBottom: 14 }}>
+              <strong style={{ fontSize: 15, color: 'var(--ink)' }}>Aucun abonnement actif</strong>
+              <p className="small muted" style={{ marginTop: 6, lineHeight: 1.4 }}>
+                Aucune formule n&apos;est encore rattachée à votre compte. Une proposition tarifaire vous sera transmise après vérification de votre bien.
+              </p>
+            </div>
+          )}
 
           <div style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }}>
             <h3 style={{ fontSize: 14, fontWeight: 700, margin: '0 0 8px', color: 'var(--ink)' }}>
-              Coordonnées de règlement DARIYA Maroc
+              Coordonnées de règlement
             </h3>
-            <p className="small muted" style={{ margin: '0 0 10px', lineHeight: 1.5 }}>
-              Pour le règlement de votre abonnement ou l&apos;approvisionnement de votre compte de travaux, utilisez les canaux officiels ci-dessous :
-            </p>
-
             <div style={{ background: '#FFFBEB', border: '1px solid #FDE68A', padding: '12px 14px', borderRadius: 8, fontSize: 12.5, color: '#92400E', lineHeight: 1.5 }}>
-              <strong>Banque :</strong> Attijariwafa Bank Tanger Grand Large<br />
-              <strong>Bénéficiaire :</strong> DARIYA Property Care S.A.R.L.<br />
-              <strong>RIB (24 chiffres) :</strong> 007 640 0001234567890123 45<br />
-              <strong>SWIFT / BIC :</strong> BCMAMAMC<br />
-              <strong>Agence physique :</strong> Bd Mohamed VI, Tanger, Maroc
+              Les coordonnées bancaires officielles (RIB) ne sont pas encore configurées en ligne. N&apos;effectuez aucun virement avant réception d&apos;une facture ou d&apos;un ordre de règlement confirmé par l&apos;administration DARIYA.
             </div>
 
             <div style={{ marginTop: 12 }}>
               <Link href="/owner/finances" className="btn light" style={{ fontSize: 12.5, width: '100%', justifyContent: 'center' }}>
-                <CreditCard size={14} /> Déclarer un virement effectué
+                <CreditCard size={14} /> Consulter mes règlements
               </Link>
             </div>
           </div>

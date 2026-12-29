@@ -19,3 +19,12 @@
 
 ## Immediate next mission
 Run and harden the app end to end with Supabase migrations, add automated SQL policy tests, owner verification onboarding, notification delivery jobs and real multi-role E2E tests. See the full plan in `docs/ANTIGRAVITY-BUILD-PLAN.md`.
+
+## Engineering agreement
+- Serve owners abroad managing Moroccan homes. Consult docs/PROJECT_AUDIT.md for release gates. Review every migration including 004–008 omitted by the README.
+- Keep src/app server-rendered by default. Share labeled fields in src/components, validate FormData in src/actions and keep session utilities in src/lib. Prefer explicit types, narrow projections and checked errors. Review both /app and role routes.
+- Authorize each handler independently including suspension checks. Redact logs. Use additive migrations, constrained grants and atomic transitions. Never run account scripts against shared data.
+- Follow docs/DESIGN_SYSTEM.md for semantic tokens, keyboard focus, contrast, reduced motion and RTL. Bound lists, measure bundles and never share cached tenant responses.
+- Inspect staged and working changes first. Use focused branches. Stage only intended files when requested. No push, deployment or global changes without approval.
+- Done requires updated workflow docs and docs/TESTING.md evidence. Record blockers. Missing isolation evidence prevents release sign-off.
+- In .agents/skills use dariya-ui-ux for design, dariya-architecture for frontend and code review, dariya-database for backend authorization, dariya-qa for debugging and visual tests, and dariya-seo for discovery and conversion.

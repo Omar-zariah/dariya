@@ -27,6 +27,7 @@ import { t } from '@/lib/i18n';
 import { language } from '@/lib/i18n-server';
 import { configured, supabaseServer } from '@/lib/supabase/server';
 import { LanguagePicker } from '@/components/language';
+import { submitContactInquiry } from '@/actions/admin-users';
 
 // ── Static data ─────────────────────────────────────────────────────────────
 
@@ -125,8 +126,13 @@ const faqs = [
 
 // ── Component ────────────────────────────────────────────────────────────────
 
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams?: Promise<{ contact_error?: string; contact_notice?: string }>;
+}) {
   const lang = await language();
+  const params = (await searchParams) || {};
 
   // Load live plan pricing if Supabase is configured
   let plans: {
@@ -799,13 +805,13 @@ export default async function Home() {
           </div>
         </section>
 
-        {/* ── 8. CENTERED TESTIMONIALS ─────────────────────────────────── */}
+        {/* ── 8. ILLUSTRATIVE PILOT SCENARIOS ────────────────────────────── */}
         <section className="landing-section">
           <div className="section-header-center">
-            <div className="landing-eyebrow">COMMUNITY PERSPECTIVE</div>
-            <h2 className="landing-h2">Tested by property owners abroad.</h2>
+            <div className="landing-eyebrow">ILLUSTRATIVE USE CASES</div>
+            <h2 className="landing-h2">Built for real property-care scenarios abroad.</h2>
             <p>
-              Feedback from Moroccan diaspora homeowners validating the need for on-the-ground proof.
+              Illustrative examples of how Tangier property owners can use DARIYA&apos;s documented workflows.
             </p>
           </div>
 
@@ -813,28 +819,28 @@ export default async function Home() {
             {[
               {
                 quote:
-                  'Managing a vacation apartment in Tangier from Paris was always stressful. Knowing an agent checks the water meter and locks every quarter gives me total peace of mind.',
-                author: 'Yasmine B.',
-                city: 'Paris · Apartment in Tangier Marina',
-                initials: 'YB',
+                  'A quarterly on-site inspection checks shutters, locks, humidity, and utility meters with time-stamped photos uploaded to your private dashboard.',
+                author: 'Scenario 1 · Vacant Apartment',
+                city: 'Tangier Marina · Quarterly Care',
+                initials: 'S1',
               },
               {
                 quote:
-                  'I had an air conditioner water leak last summer that could have ruined the flooring. Having a verified technician dispatched with an approved quote saved me thousands.',
-                author: 'Karim M.',
-                city: 'Brussels · Villa in Malabata',
-                initials: 'KM',
+                  'When a leak or electrical issue is reported, an itemized quote in MAD is submitted for your explicit approval before non-emergency repairs start.',
+                author: 'Scenario 2 · Verified Maintenance',
+                city: 'Malabata · Quote-First Approval',
+                initials: 'S2',
               },
               {
                 quote:
-                  'The rental tracking is clean and simple. I have all my lease documents and receipts in one place instead of digging through lost email attachments.',
-                author: 'Mehdi T.',
-                city: 'Madrid · 2 Apartments in Tangier',
-                initials: 'MT',
+                  'Leases, Amendis utility records, and confirmed rent entries are organized per property with expiring signed links for your private documents.',
+                author: 'Scenario 3 · Rental & Document Vault',
+                city: 'Tangier Centre · Unified Ledger',
+                initials: 'S3',
               },
             ].map((tItem) => (
               <div className="testimonial-card" key={tItem.author}>
-                <p className="testimonial-quote">&ldquo;{tItem.quote}&rdquo;</p>
+                <p className="testimonial-quote">{tItem.quote}</p>
                 <div className="testimonial-author">
                   <div className="testimonial-avatar">{tItem.initials}</div>
                   <div>
@@ -846,7 +852,7 @@ export default async function Home() {
             ))}
           </div>
           <p className="testimonials-notice">
-            * Early user pilot feedback. Full service launching in Tangier, Morocco.
+            * Illustrative scenarios only — not customer testimonials. Pilot service launching in Tangier, Morocco.
           </p>
         </section>
 
@@ -925,10 +931,10 @@ export default async function Home() {
                   </div>
                   <div>
                     <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--forest)', textTransform: 'uppercase' }}>
-                      WHATSAPP & PHONE
+                      CONSULTATION &amp; SUPPORT
                     </div>
                     <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--ink)' }}>
-                      +212 539 00 00 00
+                      Scheduled via inquiry form (Tangier Pilot Desk)
                     </div>
                   </div>
                 </div>
@@ -938,32 +944,59 @@ export default async function Home() {
             {/* Interest Registration Form */}
             <div style={{ background: '#FAFBF8', border: '1px solid var(--line)', borderRadius: 20, padding: 28 }}>
               <h4 style={{ fontSize: 17, fontWeight: 800, margin: '0 0 8px', color: 'var(--ink)' }}>
-                Register for early pilot access
+                Send a property-care inquiry
               </h4>
               <p style={{ fontSize: 13, color: 'var(--muted)', margin: '0 0 16px' }}>
-                Join our private Tangier owner cohort. We&apos;ll schedule an introductory onboarding call.
+                Join our Tangier pilot cohort or ask about property oversight. Our operations team will review and respond.
               </p>
 
-              <form action="/signup" className="stack" style={{ gap: 12 }}>
+              {params.contact_error && (
+                <div className="notice error" role="alert" style={{ marginBottom: 12 }}>
+                  {params.contact_error}
+                </div>
+              )}
+              {params.contact_notice && (
+                <div className="notice" role="status" style={{ marginBottom: 12 }}>
+                  {params.contact_notice}
+                </div>
+              )}
+
+              <form action={submitContactInquiry} className="stack" style={{ gap: 12 }}>
                 <div className="field">
-                  <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink)' }}>Full Name</label>
-                  <input type="text" placeholder="Omar Zaryah" required />
+                  <label htmlFor="contact_full_name" style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink)' }}>Full Name</label>
+                  <input id="contact_full_name" name="full_name" type="text" placeholder="Your full name" required />
                 </div>
                 <div className="field">
-                  <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink)' }}>Email Address</label>
-                  <input type="email" placeholder="owner@dariya.ma" required />
+                  <label htmlFor="contact_email" style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink)' }}>Email Address</label>
+                  <input id="contact_email" name="email" type="email" placeholder="you@example.com" required />
                 </div>
                 <div className="field">
-                  <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink)' }}>Property Type in Tangier</label>
-                  <select>
-                    <option>Apartment (Appartement)</option>
-                    <option>Villa / Family House</option>
-                    <option>Rental Unit / Airbnb</option>
-                    <option>Commercial Property</option>
+                  <label htmlFor="contact_phone" style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink)' }}>Phone / WhatsApp (Optional)</label>
+                  <input id="contact_phone" name="phone" type="text" placeholder="+33 6 ... / +212 6 ..." />
+                </div>
+                <div className="field">
+                  <label htmlFor="contact_city" style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink)' }}>Property City</label>
+                  <input id="contact_city" name="city" type="text" defaultValue="Tangier" required />
+                </div>
+                <div className="field">
+                  <label htmlFor="contact_service" style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink)' }}>Requested Service</label>
+                  <select id="contact_service" name="service_interest" required>
+                    <option value="Basic Care">Basic Care (Vacancy &amp; Document Oversight)</option>
+                    <option value="Care Plus">Care Plus (Quarterly Physical Inspections)</option>
+                    <option value="Full Management">Full Rental Management</option>
+                    <option value="One-time Inspection">One-time Inspection / Maintenance</option>
                   </select>
                 </div>
+                <div className="field">
+                  <label htmlFor="contact_message" style={{ fontSize: 12, fontWeight: 700, color: 'var(--ink)' }}>Message</label>
+                  <textarea id="contact_message" name="message" rows={3} placeholder="Describe your property and needs (min. 10 characters)..." required />
+                </div>
+                <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 12, color: 'var(--muted)', cursor: 'pointer' }}>
+                  <input type="checkbox" name="consent_accepted" required style={{ width: 'auto', marginTop: 2 }} />
+                  <span>I consent to DARIYA storing this inquiry so an operations coordinator can contact me. Do not include sensitive title deeds here.</span>
+                </label>
                 <button className="btn" type="submit" style={{ width: '100%', marginTop: 6, padding: '12px' }}>
-                  Register for pilot access ↗
+                  Submit Inquiry ↗
                 </button>
               </form>
             </div>

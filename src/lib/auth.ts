@@ -1,8 +1,17 @@
 import { redirect } from 'next/navigation';
-import { cookies } from 'next/headers';
-import { supabaseServer } from '@/lib/supabase/server';
+import { configured, supabaseServer } from '@/lib/supabase/server';
 
 export type Role = 'owner' | 'admin' | 'agent' | 'provider';
+
+export interface AuthProfile {
+  id: string;
+  full_name: string;
+  role: Role;
+  language: string;
+  country: string | null;
+  phone: string | null;
+  is_suspended?: boolean;
+}
 
 /** Canonical home URL for each role */
 export function roleHome(role: Role | string): string {
@@ -14,50 +23,22 @@ export function roleHome(role: Role | string): string {
   }
 }
 
+/**
+ * Strictly resolves the current authenticated Supabase user and database profile.
+ * Never infers roles from cookies, browser state, or user_metadata.
+ */
 export async function currentUser() {
-  // ── PRIORITY 1: check dev cookie BEFORE any network call ──────────────────
-  // This avoids the ~1100ms Supabase timeout when the remote project is offline.
-  const jar = await cookies();
-  const devCookie = jar.get('dariya_dev_session')?.value;
-  if (devCookie) {
-    try {
-      const parsed = JSON.parse(devCookie);
-      if (parsed?.id && parsed?.role) {
-        const profile = {
-          id: parsed.id,
-          full_name: parsed.full_name || parsed.email?.split('@')[0] || 'Utilisateur DARIYA',
-          role: parsed.role as Role,
-          language: parsed.language || 'fr',
-          country: parsed.country || 'Maroc',
-          phone: parsed.phone || '+212 600 000 000'
-        };
-        const devUser = {
-          id: parsed.id,
-          email: parsed.email || 'user@dariya.ma',
-          user_metadata: { full_name: profile.full_name, role: profile.role }
-        };
-        // Create the db client lazily (no auth.getUser() call needed)
-        const db = await supabaseServer();
-        return {
-          db,
-          user: devUser,
-          profile: profile as { id: string; full_name: string; role: Role; language: string; country: string | null; phone: string | null }
-        };
-      }
-    } catch {
-      // Invalid/corrupt dev cookie — fall through to live Supabase
-    }
+  if (!configured()) {
+    redirect('/login?error=' + encodeURIComponent('Service d\'authentification non configuré.'));
   }
 
-  // ── PRIORITY 2: live Supabase auth ────────────────────────────────────────
   const db = await supabaseServer();
   let user: any = null;
 
   try {
-    const { data } = await db.auth.getUser();
-    user = data?.user;
+    const { data, error } = await db.auth.getUser();
+    if (!error) user = data?.user;
   } catch {
-    // Supabase remote service unreachable
     user = null;
   }
 
@@ -65,54 +46,55 @@ export async function currentUser() {
     redirect('/login');
   }
 
-  // Live Supabase user profile resolution
-  let profile = null;
-  try {
-    const res = await db.from('profiles').select('*').eq('id', user.id).maybeSingle();
-    profile = res.data;
-  } catch {
-    profile = null;
-  }
+  // Resolve authoritative profile from Postgres (RLS ensures user reads own row)
+  const { data: existingProfile, error: profileErr } = await db
+    .from('profiles')
+    .select('id, full_name, role, language, country, phone, is_suspended')
+    .eq('id', user.id)
+    .maybeSingle();
 
-  if (!profile) {
+  let profile = existingProfile;
+
+  // If auth.users trigger didn't create a profile yet, create a safe 'owner' profile ONLY
+  if (!profile && !profileErr) {
     const meta = user.user_metadata || {};
-    const fallbackRole = (meta.role && ['owner', 'admin', 'agent', 'provider'].includes(meta.role)) ? meta.role : 'owner';
     const lang = ['fr', 'en', 'ar'].includes(meta.language) ? meta.language : 'fr';
-    try {
-      const { data: created } = await db.from('profiles').upsert({
+    const { data: created } = await db
+      .from('profiles')
+      .upsert({
         id: user.id,
-        full_name: meta.full_name || user.email?.split('@')[0] || 'Property Owner',
-        phone: meta.phone || null,
-        country: meta.country || null,
+        full_name: typeof meta.full_name === 'string' && meta.full_name.trim()
+          ? meta.full_name.trim().slice(0, 100)
+          : (user.email?.split('@')[0] || 'Propriétaire'),
+        phone: typeof meta.phone === 'string' ? meta.phone.slice(0, 40) : null,
+        country: typeof meta.country === 'string' ? meta.country.slice(0, 80) : null,
         language: lang,
-        role: fallbackRole
-      }).select('*').maybeSingle();
-      if (created) profile = created;
-    } catch {
-      profile = {
-        id: user.id,
-        full_name: meta.full_name || 'Utilisateur DARIYA',
-        phone: null,
-        country: null,
-        language: lang,
-        role: fallbackRole
-      };
-    }
+        role: 'owner', // NEVER trust user_metadata.role
+      })
+      .select('id, full_name, role, language, country, phone, is_suspended')
+      .maybeSingle();
+    if (created) profile = created;
   }
 
   if (!profile) {
-    redirect('/login?error=' + encodeURIComponent('Could not load account profile. Please log in again.'));
+    redirect('/login?error=' + encodeURIComponent('Impossible de charger votre profil. Veuillez vous reconnecter.'));
+  }
+
+  if (profile.is_suspended) {
+    redirect('/login?error=' + encodeURIComponent('Votre compte est suspendu. Veuillez contacter le support DARIYA.'));
   }
 
   return {
     db,
     user,
-    profile: profile as { id: string; full_name: string; role: Role; language: string; country: string | null; phone: string | null }
+    profile: profile as AuthProfile,
   };
 }
 
 export async function requireRole(roles: Role[]) {
   const ctx = await currentUser();
-  if (!roles.includes(ctx.profile.role)) redirect('/login?error=access');
+  if (!roles.includes(ctx.profile.role)) {
+    redirect(roleHome(ctx.profile.role) + '?error=' + encodeURIComponent('Accès non autorisé à cette section.'));
+  }
   return ctx;
 }

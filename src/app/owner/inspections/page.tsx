@@ -15,7 +15,7 @@ export default async function OwnerInspections({
   const [{ data: properties }, { data: inspections }] = await Promise.all([
     db.from('properties').select('id,name').order('name'),
     db.from('inspections')
-      .select('id,property_id,inspection_type,status,scheduled_for,created_at,completed_at,findings,report')
+      .select('id,property_id,inspection_type,status,scheduled_for,created_at,completed_at,findings')
       .order('created_at', { ascending: false }),
   ]);
 
@@ -103,7 +103,7 @@ export default async function OwnerInspections({
                   </p>
 
                   {/* If completed, show findings report */}
-                  {(i.findings || i.report) && (
+                  {i.findings && (
                     <div style={{
                       background: 'var(--surface-2)', padding: '12px 16px', borderRadius: 8,
                       borderLeft: '3px solid #10B981', marginTop: 10, fontSize: 13.5, lineHeight: 1.5,
@@ -111,7 +111,7 @@ export default async function OwnerInspections({
                       <div style={{ fontWeight: 700, marginBottom: 4, display: 'flex', alignItems: 'center', gap: 6, color: '#065F46' }}>
                         <FileText size={15} /> Conclusions de l&apos;inspecteur :
                       </div>
-                      <p style={{ margin: 0, color: 'var(--text)' }}>{i.findings || i.report}</p>
+                      <p style={{ margin: 0, color: 'var(--text)' }}>{i.findings}</p>
                     </div>
                   )}
 

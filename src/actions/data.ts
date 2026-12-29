@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { currentUser, requireRole } from '@/lib/auth';
 import { recordActivity, notifyUser, notifyAdmins } from '@/lib/activity';
 import { supabaseAdmin } from '@/lib/supabase/admin';
+import { validateFileSignature } from '@/lib/security';
 
 const get = (fd: FormData, key: string) => String(fd.get(key) || '').trim();
 const uid = z.string().uuid();
@@ -135,47 +136,48 @@ export async function updatePropertyDetails(fd: FormData) {
     fail('/owner/properties', 'Non autorisé à modifier ce bien');
   }
 
-  const name = get(fd, 'name');
-  const property_type = get(fd, 'property_type');
-  const city = get(fd, 'city');
-  const address = get(fd, 'address');
-  const bedrooms = Number(get(fd, 'bedrooms')) || 0;
-  const surface_m2 = Number(get(fd, 'surface_m2')) || 0;
-  const occupancy = get(fd, 'occupancy');
   const emergency_authorized = fd.get('emergency_authorized') === 'true' || fd.get('emergency_authorized') === 'on';
   const emergency_limit_mad = Number(get(fd, 'emergency_limit_mad')) || 0;
   const co_owner_names = get(fd, 'co_owner_names');
   const representative_contact = get(fd, 'representative_contact');
   const access_authorization_notes = get(fd, 'access_authorization_notes');
-
-  const updateData: Record<string, any> = {
-    emergency_authorized,
-    emergency_limit_mad,
-    co_owner_names,
-    representative_contact,
-    access_authorization_notes,
-  };
-
-  if (name) updateData.name = name;
-  if (property_type && ['apartment', 'house', 'villa', 'other'].includes(property_type)) updateData.property_type = property_type;
-  if (city) updateData.city = city;
-  if (address) updateData.address = address;
-  if (bedrooms >= 0) updateData.bedrooms = bedrooms;
-  if (surface_m2 >= 0) updateData.surface_m2 = surface_m2;
-  if (occupancy && ['vacant', 'occupied', 'owner_used'].includes(occupancy)) updateData.occupancy = occupancy;
-
-  const { error } = await db.from('properties').update(updateData).eq('id', id);
   const dest = profile.role === 'admin' ? '/admin/properties' : `/owner/properties/${id}`;
+
+  if (!Number.isFinite(emergency_limit_mad) || emergency_limit_mad < 0 || emergency_limit_mad > 50000) {
+    fail(dest, 'Plafond d\'urgence invalide (0 à 50 000 MAD).');
+  }
+
+  const { error } = await db.rpc('update_owner_property_details', {
+    pid: id,
+    p_emergency_authorized: emergency_authorized,
+    p_emergency_limit_mad: emergency_limit_mad,
+    p_co_owner_names: co_owner_names,
+    p_representative_contact: representative_contact,
+    p_access_authorization_notes: access_authorization_notes,
+  });
   if (error) fail(dest, error.message);
 
-  await recordActivity({
-    actorId: user.id,
-    propertyId: id,
-    action: 'property_updated',
-    entityType: 'properties',
-    entityId: id,
-    details: { emergency_limit_mad, emergency_authorized },
-  });
+  if (profile.role === 'admin') {
+    const name = get(fd, 'name');
+    const property_type = get(fd, 'property_type');
+    const city = get(fd, 'city');
+    const address = get(fd, 'address');
+    const bedrooms = Number(get(fd, 'bedrooms'));
+    const surface_m2 = Number(get(fd, 'surface_m2'));
+    const occupancy = get(fd, 'occupancy');
+    const adminUpdate: Record<string, any> = {};
+    if (name) adminUpdate.name = name;
+    if (property_type && ['apartment', 'house', 'villa', 'other'].includes(property_type)) adminUpdate.property_type = property_type;
+    if (city) adminUpdate.city = city;
+    if (address) adminUpdate.address = address;
+    if (Number.isFinite(bedrooms) && bedrooms >= 0) adminUpdate.bedrooms = bedrooms;
+    if (Number.isFinite(surface_m2) && surface_m2 >= 0) adminUpdate.surface_m2 = surface_m2;
+    if (occupancy && ['vacant', 'occupied', 'owner_used'].includes(occupancy)) adminUpdate.occupancy = occupancy;
+    if (Object.keys(adminUpdate).length > 0) {
+      const { error: adminErr } = await db.from('properties').update(adminUpdate).eq('id', id);
+      if (adminErr) fail(dest, adminErr.message);
+    }
+  }
 
   revalidatePath(dest);
   revalidatePath('/owner/properties');
@@ -273,71 +275,44 @@ export async function createMaintenance(fd: FormData) {
 
 /** Create a maintenance request directly from an inspection observation */
 export async function createMaintenanceFromInspection(fd: FormData) {
-  const { db, user, profile } = await currentUser();
-  if (!['admin', 'agent'].includes(profile.role)) fail('/login', 'Non autorisé');
+  const { db, profile } = await requireRole(['admin', 'agent']);
 
-  const property_id = get(fd, 'property_id');
   const inspection_id = get(fd, 'inspection_id');
   const area = get(fd, 'area');
   const condition = get(fd, 'condition');
   const notes = get(fd, 'notes');
 
-  const fallback = `/agent/inspections?selected=${inspection_id}`;
-  if (!uid.safeParse(property_id).success || !uid.safeParse(inspection_id).success) {
+  const fallback = profile.role === 'agent' ? `/agent/inspections?selected=${inspection_id}` : '/admin/inspections';
+  if (!uid.safeParse(inspection_id).success) {
     fail(fallback, 'Paramètres invalides');
   }
 
-  const categoryMap: Record<string, string> = {
-    plumbing: 'plumbing',
-    electricity: 'electrical',
-    doors: 'locks',
-    windows: 'locks',
-    general: 'painting',
-    kitchen: 'plumbing',
-    bathroom: 'plumbing',
-  };
-
-  const category = categoryMap[area] || 'other';
-  const priority = condition === 'critical' ? 'urgent' : 'normal';
-  const title = `Anomalie inspection : ${area.replaceAll('_', ' ')}`;
-  const description = `Signalé lors de l'inspection technique #${inspection_id.slice(0, 8)}.\nZone: ${area}\nConstat: ${condition}\nObservations: ${notes || 'Intervention recommandée par l\'inspecteur.'}`;
-
-  const requestId = crypto.randomUUID();
-  const { error } = await db.from('maintenance_requests').insert({
-    id: requestId,
-    property_id,
-    created_by: user.id,
-    category,
-    priority,
-    title,
-    description,
-    status: 'submitted',
+  const { error } = await db.rpc('create_maintenance_from_inspection', {
+    iid: inspection_id,
+    p_area: area,
+    p_condition: condition,
+    p_notes: notes,
   });
 
   if (error) fail(fallback, error.message);
 
-  await recordActivity({
-    actorId: user.id,
-    propertyId: property_id,
-    action: 'maintenance_from_inspection',
-    entityType: 'maintenance_requests',
-    entityId: requestId,
-    details: { inspection_id, area, condition },
-  });
-
-  const { data: prop } = await db.from('properties').select('owner_id, name').eq('id', property_id).maybeSingle();
-  if (prop) {
-    await notifyUser({
-      userId: prop.owner_id,
-      title: 'Anomalie relevée lors d\'une inspection',
-      body: `Une anomalie (${area}) a été identifiée sur "${prop.name}". Un dossier de maintenance a été ouvert.`,
-    });
+  const admin = supabaseAdmin();
+  if (admin) {
+    const { data: ins } = await admin.from('inspections').select('property_id, properties(owner_id, name)').eq('id', inspection_id).maybeSingle();
+    const prop: any = ins ? (Array.isArray(ins.properties) ? ins.properties[0] : ins.properties) : null;
+    if (prop?.owner_id) {
+      await notifyUser({
+        userId: prop.owner_id,
+        title: 'Anomalie relevée lors d\'une inspection',
+        body: `Une anomalie (${area}) a été identifiée sur "${prop.name}". Un dossier de maintenance a été ouvert.`,
+      });
+    }
   }
 
   revalidatePath('/agent/inspections');
   revalidatePath('/admin/maintenance');
   revalidatePath('/owner/maintenance');
-  redirect(`${fallback}&notice=Anomalie%20convertie%20en%20demande%20de%20travaux`);
+  redirect(`${fallback}${fallback.includes('?') ? '&' : '?'}notice=Anomalie%20convertie%20en%20demande%20de%20travaux`);
 }
 
 /** 3. QUOTATIONS */
@@ -719,8 +694,9 @@ export async function uploadInspectionMedia(fd: FormData) {
   const fallback = profile.role === 'agent' ? `/agent/inspections?selected=${iid}` : '/admin/inspections';
 
   if (!uid.safeParse(iid).success || !(file instanceof File) || file.size === 0 || file.size > 10 * 1024 * 1024 ||
-    !['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(file.type)) {
-    fail(fallback, 'Fichier invalide (max 10MB JPEG/PNG/PDF)');
+    !['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(file.type) ||
+    !(await validateFileSignature(file))) {
+    fail(fallback, 'Fichier invalide ou signature non conforme (max 10MB JPEG/PNG/WebP/PDF)');
   }
 
   const { data: inspection } = await db.from('inspections').select('id').eq('id', iid).maybeSingle();
@@ -776,7 +752,7 @@ export async function finishInspection(fd: FormData) {
       if (p?.owner_id) {
         await notifyUser({
           userId: p.owner_id,
-          title: 'Rapport d\'inspection certifié disponible ! ✦',
+          title: 'Compte-rendu d\'inspection disponible',
           body: `L'inspection de votre bien "${p.name}" est finalisée. Le rapport complet et les photos sont disponibles.`,
         });
       }
@@ -828,7 +804,9 @@ export async function uploadFile(fd: FormData) {
   }
 
   const allowed = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
-  if (!allowed.includes(file.type)) fail('/owner/documents', 'Formats autorisés: PDF, PNG, JPEG, WebP');
+  if (!allowed.includes(file.type) || !(await validateFileSignature(file))) {
+    fail('/owner/documents', 'Formats autorisés et signature vérifiée: PDF, PNG, JPEG, WebP');
+  }
   if (!['ownership', 'contract', 'tenant', 'invoice', 'utility', 'inspection', 'other', 'photo'].includes(category)) {
     fail('/owner/documents', 'Catégorie invalide');
   }
@@ -885,15 +863,26 @@ export async function deleteDocument(fd: FormData) {
   const doc_id = get(fd, 'document_id');
   if (!uid.safeParse(doc_id).success) fail('/owner/documents', 'Document invalide');
 
-  const { data: doc } = await db.from('documents').select('*').eq('id', doc_id).maybeSingle();
+  const { data: doc } = await db
+    .from('documents')
+    .select('id, property_id, storage_path, uploaded_by, is_title_deed, verification_status, properties(owner_id)')
+    .eq('id', doc_id)
+    .maybeSingle();
   if (!doc) fail('/owner/documents', 'Document introuvable');
 
-  if (profile.role !== 'admin' && doc.uploaded_by !== user.id) {
+  const prop: any = Array.isArray(doc.properties) ? doc.properties[0] : doc.properties;
+  if (profile.role !== 'admin' && prop?.owner_id !== user.id) {
     fail('/owner/documents', 'Non autorisé à supprimer ce document');
   }
 
+  if (profile.role !== 'admin' && doc.is_title_deed && doc.verification_status === 'verified') {
+    fail('/owner/documents', 'Un titre de propriété vérifié ne peut pas être supprimé directement. Contactez l\'administration.');
+  }
+
+  const { error: delErr } = await db.from('documents').delete().eq('id', doc_id);
+  if (delErr) fail('/owner/documents', delErr.message);
+
   await db.storage.from('property-files').remove([doc.storage_path]);
-  await db.from('documents').delete().eq('id', doc_id);
 
   revalidatePath('/owner/documents');
   revalidatePath(`/owner/properties/${doc.property_id}`);
@@ -1189,99 +1178,50 @@ export async function setSubscription(fd: FormData) {
 
 /** 10. MANUAL PAYMENTS & UTILITIES */
 export async function recordManualPayment(fd: FormData) {
-  const { db, user, profile } = await currentUser();
-  const property_id = get(fd, 'property_id') || null;
-  const subscription_id = get(fd, 'subscription_id') || null;
-  const quote_id = get(fd, 'quote_id') || null;
-  const payment_type = get(fd, 'payment_type') || 'subscription';
-  const amount = Number(get(fd, 'amount'));
-  const method = get(fd, 'method') || 'bank_transfer';
-  const reference_code = get(fd, 'reference_code');
-  const notes = get(fd, 'notes');
-
-  const fallback = profile.role === 'admin' ? '/admin/finances' : '/owner/finances';
-  if (!Number.isFinite(amount) || amount <= 0) {
-    fail(fallback, 'Montant de paiement invalide');
-  }
-
-  const allowedMethods = ['bank_transfer', 'cash_agency', 'cmi_card', 'wafa_cash', 'other'];
-  if (!allowedMethods.includes(method)) fail(fallback, 'Mode de règlement invalide');
-
-  const paymentId = crypto.randomUUID();
-  const { error } = await db.from('manual_payments').insert({
-    id: paymentId,
-    owner_id: user.id,
-    property_id: property_id && uid.safeParse(property_id).success ? property_id : null,
-    subscription_id: subscription_id && uid.safeParse(subscription_id).success ? subscription_id : null,
-    quote_id: quote_id && uid.safeParse(quote_id).success ? quote_id : null,
-    payment_type,
-    amount,
-    method,
-    reference_code,
-    notes,
-    status: profile.role === 'admin' ? 'confirmed' : 'pending',
-    verified_by: profile.role === 'admin' ? user.id : null,
-    verified_at: profile.role === 'admin' ? new Date().toISOString() : null,
+  const { db, user } = await requireRole(['owner']);
+  const path = '/owner/finances';
+  const parsed = z.object({
+    property_id: uid.nullable(),
+    subscription_id: uid.nullable(),
+    quote_id: uid.nullable(),
+    amount: z.number().positive().max(9999999999.99).multipleOf(0.01),
+    payment_type: z.enum(['subscription', 'maintenance_quote', 'management_fee', 'other']),
+    method: z.enum(['bank_transfer', 'cash_agency', 'cmi_card', 'wafa_cash', 'other']),
+    reference_code: z.string().max(200),
+    notes: z.string().max(2000),
+  }).safeParse({
+    property_id: get(fd, 'property_id') || null,
+    subscription_id: get(fd, 'subscription_id') || null,
+    quote_id: get(fd, 'quote_id') || null,
+    amount: Number(get(fd, 'amount')),
+    payment_type: get(fd, 'payment_type'),
+    method: get(fd, 'method'),
+    reference_code: get(fd, 'reference_code'),
+    notes: get(fd, 'notes'),
   });
-
-  if (error) fail(fallback, error.message);
-
-  await recordActivity({
-    actorId: user.id,
-    propertyId: property_id || undefined,
-    action: 'payment_recorded',
-    entityType: 'manual_payments',
-    entityId: paymentId,
-    details: { amount, method, payment_type, reference_code },
-  });
-
-  if (profile.role !== 'admin') {
-    await notifyAdmins(
-      'Nouveau règlement déclaré',
-      `Un paiement de ${amount} MAD (${method}) a été déclaré par le propriétaire (Réf: ${reference_code || 'N/A'}).`
-    );
-  }
-
-  revalidatePath('/owner/finances');
+  if (!parsed.success) fail(path, 'Déclaration de paiement invalide');
+  const { error } = await db.from('manual_payments').insert({ ...parsed.data, owner_id: user.id });
+  if (error) fail(path, 'Impossible de déclarer ce règlement.');
+  await notifyAdmins('Nouveau règlement déclaré', 'Un règlement attend un rapprochement.');
+  revalidatePath(path);
   revalidatePath('/admin/finances');
-  redirect(`${fallback}?notice=Règlement%20déclaré%20avec%20succès%20(en%20attente%20de%20rapprochement)`);
+  redirect(path + '?notice=Règlement%20déclaré%20en%20attente%20de%20rapprochement');
 }
 
 export async function verifyManualPayment(fd: FormData) {
-  const { db, profile } = await requireRole(['admin']);
-  const payment_id = get(fd, 'payment_id');
-  const status = get(fd, 'status'); // 'confirmed' | 'failed' | 'refunded'
-  const notes = get(fd, 'notes');
-
-  if (!uid.safeParse(payment_id).success || !['confirmed', 'failed', 'refunded'].includes(status)) {
-    fail('/admin/finances', 'Statut de paiement invalide');
-  }
-
-  const { data: payment } = await db.from('manual_payments').select('*').eq('id', payment_id).maybeSingle();
-  if (!payment) fail('/admin/finances', 'Règlement introuvable');
-
-  const { error } = await db.from('manual_payments').update({
-    status,
-    notes: notes || payment.notes,
-    verified_by: profile.id,
-    verified_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  }).eq('id', payment_id);
-
-  if (error) fail('/admin/finances', error.message);
-
-  // If confirmed and linked to a subscription, activate the subscription!
-  if (status === 'confirmed' && payment.subscription_id) {
-    await db.from('subscriptions').update({ status: 'active' }).eq('id', payment.subscription_id);
-  }
-
-  // Notify owner
-  await notifyUser({
-    userId: payment.owner_id,
-    title: status === 'confirmed' ? 'Règlement confirmé ! ✦' : `Mise à jour règlement : ${status}`,
-    body: `Votre paiement de ${payment.amount} MAD (${payment.method}) a été marqué comme "${status}".`,
+  const { db } = await requireRole(['admin']);
+  const parsed = z.object({
+    pid: uid,
+    decision: z.enum(['confirmed', 'failed', 'refunded']),
+    review_notes: z.string().max(2000),
+  }).safeParse({
+    pid: get(fd, 'payment_id'),
+    decision: get(fd, 'status'),
+    review_notes: get(fd, 'notes'),
   });
-
+  if (!parsed.success) fail('/admin/finances', 'Statut de paiement invalide');
+  const { error } = await db.rpc('review_manual_payment', parsed.data);
+  if (error) fail('/admin/finances', 'Décision refusée. Vérifiez le règlement et son statut.');
   revalidatePath('/admin/finances');
   revalidatePath('/owner/finances');
   revalidatePath('/owner/dashboard');
@@ -1289,7 +1229,7 @@ export async function verifyManualPayment(fd: FormData) {
 }
 
 export async function recordUtilityBill(fd: FormData) {
-  const { db, user, profile } = await currentUser();
+  const { db, profile } = await requireRole(['admin']);
   const property_id = get(fd, 'property_id');
   const period_month = get(fd, 'period_month');
   const category = get(fd, 'category') || 'electricity';
@@ -1297,7 +1237,7 @@ export async function recordUtilityBill(fd: FormData) {
   const reference = get(fd, 'reference');
   const note = get(fd, 'note');
 
-  const fallback = profile.role === 'admin' ? '/admin/finances' : '/owner/finances';
+  const fallback = '/admin/finances';
   if (!uid.safeParse(property_id).success || !Number.isFinite(amount) || amount < 0 || !/^\d{4}-\d{2}$/.test(period_month)) {
     fail(fallback, 'Facture de charges invalide (format mois YYYY-MM requis)');
   }
@@ -1309,7 +1249,7 @@ export async function recordUtilityBill(fd: FormData) {
     amount,
     reference,
     note: `${note || ''} (Facture d'usage courant — ne constitue pas un titre de propriété)`,
-    created_by: user.id,
+    created_by: profile.id,
   });
 
   if (error) fail(fallback, error.message);

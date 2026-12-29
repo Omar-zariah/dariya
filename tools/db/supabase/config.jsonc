@@ -1,0 +1,8 @@
+{
+  "project_id": "dariya-p2-disposable-01a2c258",
+  "api": {"enabled":true,"port":54321},
+  "db": {"major_version":15,"port":54322,"seed":{"enabled":false}},
+  "analytics": {"enabled":false},
+  "studio": {"enabled":false}
+}
+

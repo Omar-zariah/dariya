@@ -31,7 +31,7 @@ export default async function ProviderHistoryPage({ searchParams }: { searchPara
       .from('maintenance_quotes')
       .select('amount')
       .eq('provider_id', sp.id)
-      .eq('status', 'accepted');
+      .eq('status', 'approved');
 
     totalBilled = (acceptedQuotes ?? []).reduce((sum, q) => sum + Number(q.amount || 0), 0);
   }
@@ -59,14 +59,14 @@ export default async function ProviderHistoryPage({ searchParams }: { searchPara
         </Card>
 
         <Card className="panel" style={{ borderLeft: '4px solid #F59E0B' }}>
-          <div className="small muted">Note Qualité Moyenne</div>
-          <div style={{ fontSize: 32, fontWeight: 700, color: '#F59E0B', marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Star size={24} fill="#F59E0B" color="#F59E0B" /> {sp?.rating ? Number(sp.rating).toFixed(1) : '5.0'} / 5
+          <div className="small muted">Note Qualité</div>
+          <div style={{ fontSize: 28, fontWeight: 700, color: '#F59E0B', marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
+            <Star size={22} fill={sp?.rating ? '#F59E0B' : 'none'} color="#F59E0B" /> {sp?.rating ? `${Number(sp.rating).toFixed(1)} / 5` : 'Non noté'}
           </div>
         </Card>
 
         <Card className="panel" style={{ borderLeft: '4px solid #3B82F6' }}>
-          <div className="small muted">Volume Devis Validés</div>
+          <div className="small muted">Devis Approuvés (Hors encaissement)</div>
           <div style={{ fontSize: 32, fontWeight: 700, color: '#3B82F6', marginTop: 4 }}>
             {money(totalBilled)}
           </div>

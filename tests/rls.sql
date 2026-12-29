@@ -1,0 +1,120 @@
+-- Disposable database only. Synthetic fixtures are rolled back even on success.
+begin;
+create function pg_temp.check_ok(ok boolean, label text) returns void language plpgsql as $$
+begin if ok is not true then raise exception 'Failed: %',label; end if; end $$;
+create function pg_temp.deny(stmt text) returns void language plpgsql security invoker as $$
+begin
+  execute stmt;
+  raise exception 'Unexpected authorization: %',stmt;
+exception when insufficient_privilege then null;
+end $$;
+create function pg_temp.uid(n int) returns uuid language sql as $$
+ select ('00000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid $$;
+insert into auth.users(id) select pg_temp.uid(i) from generate_series(1,7) i;
+update profiles set role=case when id=pg_temp.uid(3) then 'admin'
+ when id in (pg_temp.uid(4),pg_temp.uid(5)) then 'provider'
+ when id in (pg_temp.uid(6),pg_temp.uid(7)) then 'agent' else 'owner' end
+ where id in (select pg_temp.uid(i) from generate_series(1,7) i);
+insert into properties(id,owner_id,name,address,assigned_agent_id)
+ values(pg_temp.uid(11),pg_temp.uid(1),'Test A','Fixture',pg_temp.uid(6)),
+ (pg_temp.uid(12),pg_temp.uid(2),'Test B','Fixture',null);
+insert into tenants(id,property_id,full_name) values(pg_temp.uid(21),pg_temp.uid(11),'Fixture');
+insert into rental_contracts(property_id,tenant_id,start_date,monthly_rent)
+ values(pg_temp.uid(11),pg_temp.uid(21),current_date,10);
+insert into subscriptions(id,owner_id,property_id,plan_id)
+ select pg_temp.uid(30+i),pg_temp.uid(i),pg_temp.uid(10+i),'basic' from generate_series(1,2) i;
+insert into maintenance_requests(id,property_id,created_by,category,title,description)
+ values(pg_temp.uid(41),pg_temp.uid(11),pg_temp.uid(1),'test','Test','Fixture');
+insert into service_providers(id,profile_id,business_name,specialty,verified)
+ select pg_temp.uid(50+i),pg_temp.uid(i),'Test','Fixture',true from generate_series(4,5) i;
+insert into service_assignments(request_id,provider_id) values(pg_temp.uid(41),pg_temp.uid(54));
+insert into maintenance_quotes(id,request_id,provider_id,scope,amount,status)
+ values(pg_temp.uid(61),pg_temp.uid(41),pg_temp.uid(54),'Fixture',10,'approved');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid(1)::text,true);
+select pg_temp.check_ok((select count(*)=1 from properties),'owner scope');
+select pg_temp.deny($q$insert into properties(owner_id,name,address,verification_status)
+ values(auth.uid(),'Test','Fixture','verified')$q$);
+select pg_temp.deny($q$insert into inspections(property_id,requested_by,agent_id)
+ values(pg_temp.uid(11),auth.uid(),pg_temp.uid(7))$q$);
+select pg_temp.deny($q$insert into documents(property_id,uploaded_by,filename,storage_path,verification_status)
+ values(pg_temp.uid(11),auth.uid(),'Test',auth.uid()||'/'||pg_temp.uid(11)||'/test.pdf','verified')$q$);
+select pg_temp.check_ok((select count(*)=1 from active_contracts),'contract visible');
+select pg_temp.deny($q$update profiles set role='admin' where id=auth.uid()$q$);
+select pg_temp.deny($q$insert into manual_payments(owner_id,amount,status) values(auth.uid(),10,'confirmed')$q$);
+select pg_temp.deny('insert into manual_payments(owner_id,amount,verified_by) values(auth.uid(),10,auth.uid())');
+select pg_temp.deny('insert into manual_payments(owner_id,amount,verified_at) values(auth.uid(),10,now())');
+select pg_temp.deny($q$insert into manual_payments(owner_id,amount,proof_path) values(auth.uid(),10,'foreign')$q$);
+select pg_temp.deny('insert into manual_payments(owner_id,amount) values(pg_temp.uid(2),10)');
+select pg_temp.deny('insert into manual_payments(owner_id,amount,property_id) values(auth.uid(),10,pg_temp.uid(12))');
+select pg_temp.deny('insert into manual_payments(owner_id,amount,property_id,subscription_id) values(auth.uid(),10,pg_temp.uid(11),pg_temp.uid(32))');
+insert into manual_payments(owner_id,amount,property_id,subscription_id) values(auth.uid(),99,pg_temp.uid(11),pg_temp.uid(31));
+select set_config('test.payment',(select id::text from manual_payments),true);
+select pg_temp.check_ok((select status='pending' and verified_by is null from manual_payments),'pending by default');
+select pg_temp.deny($q$update manual_payments set status='confirmed'$q$);
+select pg_temp.deny($q$select review_manual_payment(current_setting('test.payment')::uuid,'confirmed','')$q$);
+select update_owner_property_details(pg_temp.uid(11),false,0,'','','');
+insert into storage.objects(bucket_id,name) values('property-files',auth.uid()||'/'||pg_temp.uid(11)||'/test.pdf');
+select pg_temp.check_ok((select count(*)=1 from storage.objects),'own file');
+insert into documents(property_id,uploaded_by,filename,storage_path,category,is_title_deed,verification_status)
+ values(pg_temp.uid(11),auth.uid(),'Test',auth.uid()||'/'||pg_temp.uid(11)||'/test.pdf','ownership',true,'pending_review');
+insert into manual_payments(owner_id,amount,property_id,quote_id,payment_type)
+ values(auth.uid(),10,pg_temp.uid(11),pg_temp.uid(61),'maintenance_quote');
+
+select set_config('request.jwt.claim.sub',pg_temp.uid(2)::text,true);
+select pg_temp.check_ok(not exists(select from properties where id=pg_temp.uid(11)),'foreign home');
+select pg_temp.check_ok(not exists(select from active_contracts),'foreign contracts');
+select pg_temp.check_ok(not exists(select from storage.objects),'foreign file');
+select pg_temp.check_ok(not exists(select from manual_payments),'foreign payment');
+select pg_temp.deny($q$insert into manual_payments(owner_id,amount,property_id,quote_id,payment_type)
+ values(auth.uid(),10,pg_temp.uid(12),pg_temp.uid(61),'maintenance_quote')$q$);
+do $$ begin
+ perform update_owner_property_details(pg_temp.uid(11),true,100,'','','');
+ raise exception 'Foreign edit succeeded';
+exception when raise_exception then if sqlerrm <> 'Access denied' then raise; end if; end $$;
+
+select set_config('request.jwt.claim.sub',pg_temp.uid(4)::text,true);
+select pg_temp.check_ok(exists(select from maintenance_requests where id=pg_temp.uid(41)),'assigned technician');
+select pg_temp.check_ok(not exists(select from manual_payments),'technician finances');
+select pg_temp.deny('insert into manual_payments(owner_id,amount) values(auth.uid(),10)');
+select pg_temp.deny($q$insert into maintenance_quotes(request_id,provider_id,scope,amount)
+ values(pg_temp.uid(41),pg_temp.uid(55),'Wrong provider',10)$q$);
+select set_config('request.jwt.claim.sub',pg_temp.uid(5)::text,true);
+select pg_temp.check_ok(not exists(select from maintenance_requests),'unassigned technician');
+select set_config('request.jwt.claim.sub',pg_temp.uid(6)::text,true);
+select pg_temp.check_ok(exists(select from properties where id=pg_temp.uid(11)),'assigned agent');
+select pg_temp.check_ok(not exists(select from active_contracts),'agent contracts');
+select set_config('request.jwt.claim.sub',pg_temp.uid(7)::text,true);
+select pg_temp.check_ok(not exists(select from properties),'unassigned agent');
+
+select set_config('request.jwt.claim.sub',pg_temp.uid(3)::text,true);
+select pg_temp.deny($q$update manual_payments set status='confirmed'$q$);
+select review_manual_payment(current_setting('test.payment')::uuid,'confirmed','fixture');
+select pg_temp.check_ok((select status='confirmed' and verified_by=auth.uid() and verified_at is not null
+ from manual_payments where id=current_setting('test.payment')::uuid),'decision');
+select review_manual_payment((select id from manual_payments where quote_id=pg_temp.uid(61)),'failed','fixture');
+select pg_temp.check_ok((select status='failed' from manual_payments where quote_id=pg_temp.uid(61)),'reject');
+update documents set verification_status='verified',verified_at=now() where property_id=pg_temp.uid(11);
+select pg_temp.check_ok((select status='active' from subscriptions where id=pg_temp.uid(31)),'own activation');
+select pg_temp.check_ok((select status='proposed' from subscriptions where id=pg_temp.uid(32)),'other subscription');
+select pg_temp.check_ok((select count(*)=1 from activity_logs where action='payment_confirmed'),'audit');
+do $$ begin
+ perform review_manual_payment(current_setting('test.payment')::uuid,'confirmed','');
+ raise exception 'Replay succeeded';
+exception when raise_exception then if sqlerrm <> 'Invalid payment transition' then raise; end if; end $$;
+select set_config('request.jwt.claim.sub',pg_temp.uid(1)::text,true);
+delete from storage.objects where name=auth.uid()||'/'||pg_temp.uid(11)||'/test.pdf';
+select pg_temp.check_ok(exists(select from storage.objects),'verified evidence retained');
+select set_config('request.jwt.claim.sub',pg_temp.uid(3)::text,true);
+reset role;
+update profiles set is_suspended=true where id in (pg_temp.uid(1),pg_temp.uid(3));
+set local role authenticated;
+select pg_temp.deny($q$select review_manual_payment(current_setting('test.payment')::uuid,'refunded','')$q$);
+select set_config('request.jwt.claim.sub',pg_temp.uid(1)::text,true);
+select pg_temp.check_ok(not exists(select from manual_payments),'suspended payment read');
+select pg_temp.check_ok(not exists(select from storage.objects),'suspended storage');
+select pg_temp.deny($q$select update_owner_property_details(pg_temp.uid(11),false,0,'','','')$q$);
+set local role anon;
+select pg_temp.deny('select * from manual_payments');
+rollback;

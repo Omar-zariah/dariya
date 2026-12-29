@@ -12,13 +12,13 @@ export default async function AgentDashboard({ searchParams }: { searchParams: P
   // Fetch inspections assigned to this agent
   const { data: myInspections } = await db
     .from('inspections')
-    .select('id, scheduled_for, status, report, property_id, properties(name, address, city)')
+    .select('id, scheduled_for, status, findings, property_id, properties(name, address, city)')
     .eq('agent_id', user.id)
     .order('scheduled_for', { ascending: true });
 
   const scheduled = myInspections?.filter(i => i.status === 'scheduled') ?? [];
   const completed = myInspections?.filter(i => i.status === 'completed') ?? [];
-  const inProgress = myInspections?.filter(i => i.status === 'in_progress' || i.status === 'pending') ?? [];
+  const inProgress = myInspections?.filter(i => i.status === 'requested') ?? [];
 
   return (
     <>

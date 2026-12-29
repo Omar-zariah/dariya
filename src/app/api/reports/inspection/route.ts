@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { configured, supabaseServer } from '@/lib/supabase/server';
+import { escapeHtml, isTrustedStorageUrl } from '@/lib/security';
 
 export async function GET(request: NextRequest) {
   if (!configured()) {
@@ -20,8 +21,8 @@ export async function GET(request: NextRequest) {
   }
 
   // 1. Fetch user profile to verify role
-  const { data: profile } = await db.from('profiles').select('id, role, full_name').eq('id', user.id).maybeSingle();
-  if (!profile) {
+  const { data: profile } = await db.from('profiles').select('id, role, full_name, is_suspended').eq('id', user.id).maybeSingle();
+  if (!profile || profile.is_suspended !== false) {
     return NextResponse.json({ error: 'Profile not found' }, { status: 403 });
   }
 
@@ -35,7 +36,6 @@ export async function GET(request: NextRequest) {
       scheduled_for,
       completed_at,
       findings,
-      report,
       created_at,
       agent_id,
       property_id,
@@ -134,7 +134,7 @@ export async function GET(request: NextRequest) {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Compte-Rendu de Visite Technique Documentée — DARIYA (${property?.name || 'Bien'})</title>
+  <title>Compte-Rendu de Visite Technique Documentée — DARIYA (${escapeHtml(property?.name || 'Bien')})</title>
   <style>
     @page {
       size: A4;
@@ -333,34 +333,34 @@ export async function GET(request: NextRequest) {
     <div class="grid-meta">
       <div class="meta-item">
         <strong>Bien Immobilier</strong>
-        ${property?.name || 'Bien'} (${property?.property_type || 'Appartement'})
+        ${escapeHtml(property?.name || 'Bien')} (${escapeHtml(property?.property_type || 'Appartement')})
       </div>
       <div class="meta-item">
         <strong>Adresse & Localisation</strong>
-        ${property?.address || 'Tanger'}, ${property?.city || 'Tanger'}
+        ${escapeHtml(property?.address || 'Tanger')}, ${escapeHtml(property?.city || 'Tanger')}
       </div>
       <div class="meta-item">
         <strong>Propriétaire</strong>
-        ${ownerProfile?.full_name || 'Propriétaire MRE'}
+        ${escapeHtml(ownerProfile?.full_name || 'Propriétaire')}
       </div>
       <div class="meta-item">
         <strong>Type d'Inspection</strong>
-        ${typeLabels[inspection.inspection_type] || inspection.inspection_type}
+        ${escapeHtml(typeLabels[inspection.inspection_type] || inspection.inspection_type)}
       </div>
       <div class="meta-item">
         <strong>Agent Inspecteur Terrain</strong>
-        ${inspectorProfile?.full_name || 'Agent certifié DARIYA'}
+        ${escapeHtml(inspectorProfile?.full_name || 'Agent terrain assigné')}
       </div>
       <div class="meta-item">
         <strong>Date & Horodatage de Clôture</strong>
-        ${formatDate(inspection.completed_at || inspection.scheduled_for || inspection.created_at)}
+        ${escapeHtml(formatDate(inspection.completed_at || inspection.scheduled_for || inspection.created_at))}
       </div>
     </div>
 
     <div class="section-title">Synthèse & Conclusions Générales de l'Inspecteur</div>
     <div class="findings-box">
       <strong>Avis technique :</strong><br />
-      ${inspection.findings || inspection.report || 'Inspection conforme. Aucun désordre majeur constaté.'}
+      ${inspection.findings ? escapeHtml(inspection.findings) : '<em>Aucune conclusion rédigée pour cette inspection.</em>'}
     </div>
 
     <div class="section-title">Grille d'Audit Technique des 10 Zones de Contrôle</div>
@@ -376,9 +376,9 @@ export async function GET(request: NextRequest) {
         ${areasOrder.map(area => {
     const check = checklistMap.get(area.key);
     return `<tr>
-            <td><strong>${area.label}</strong></td>
+            <td><strong>${escapeHtml(area.label)}</strong></td>
             <td>${condBadge(check?.condition)}</td>
-            <td style="color:#334155;">${check?.notes ? check.notes : '<em>Conforme, aucune anomalie signalée.</em>'}</td>
+            <td style="color:#334155;">${check?.notes ? escapeHtml(check.notes) : '<em>Aucune observation saisie.</em>'}</td>
           </tr>`;
   }).join('')}
       </tbody>
@@ -389,10 +389,10 @@ export async function GET(request: NextRequest) {
       <div class="gallery">
         ${photosWithUrls.map(p => `
           <div class="photo-card">
-            ${p.url ? `<img src="${p.url}" alt="${p.caption || 'Preuve d\'inspection'}" />` : '<div style="height:120px;display:grid;place-items:center;background:#F1F5F9;color:#94A3B8;font-size:12px;">Photo archivée</div>'}
+            ${isTrustedStorageUrl(p.url) ? `<img src="${escapeHtml(p.url)}" alt="${escapeHtml(p.caption || 'Preuve d\'inspection')}" />` : '<div style="height:120px;display:grid;place-items:center;background:#F1F5F9;color:#94A3B8;font-size:12px;">Photo archivée</div>'}
             <div class="photo-caption">
-              <strong>${p.caption || 'Preuve de passage'}</strong><br />
-              <span style="font-size:10.5px;color:#94A3B8;">Archivée le ${formatDate(p.created_at)}</span>
+              <strong>${escapeHtml(p.caption || 'Preuve de passage')}</strong><br />
+              <span style="font-size:10.5px;color:#94A3B8;">Archivée le ${escapeHtml(formatDate(p.created_at))}</span>
             </div>
           </div>
         `).join('')}

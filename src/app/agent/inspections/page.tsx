@@ -31,7 +31,7 @@ export default async function AgentInspectionsPage({
   // Fetch inspections assigned to this agent
   const { data: inspections } = await db
     .from('inspections')
-    .select('id, scheduled_for, status, report, findings, property_id, properties(id, name, address, city)')
+    .select('id, scheduled_for, status, findings, property_id, properties(id, name, address, city)')
     .eq('agent_id', user.id)
     .order('scheduled_for', { ascending: false });
 
@@ -278,7 +278,7 @@ export default async function AgentInspectionsPage({
                   <div>
                     <strong>Conclusions enregistrées :</strong>
                     <p style={{ marginTop: 6, fontSize: 14, color: 'var(--text)', background: 'var(--surface-2)', padding: 12, borderRadius: 8 }}>
-                      {currentInspection.findings || currentInspection.report}
+                      {currentInspection.findings || 'Aucune conclusion enregistrée.'}
                     </p>
                   </div>
                   <div style={{ marginTop: 8 }}>

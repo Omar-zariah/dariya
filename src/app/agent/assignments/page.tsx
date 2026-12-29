@@ -12,7 +12,7 @@ export default async function AgentAssignmentsPage({ searchParams }: { searchPar
   // Fetch all assignments for this agent
   const { data: assignments } = await db
     .from('inspections')
-    .select('id, scheduled_for, status, report, property_id, properties(id, name, address, city)')
+    .select('id, scheduled_for, status, findings, property_id, properties(id, name, address, city)')
     .eq('agent_id', user.id)
     .order('scheduled_for', { ascending: false });
 
@@ -52,9 +52,9 @@ export default async function AgentAssignmentsPage({ searchParams }: { searchPar
                       <div className="small muted" style={{ marginTop: 4 }}>
                         Date planifiée : <strong>{a.scheduled_for ? dateText(a.scheduled_for, lang) : 'Date à confirmer'}</strong>
                       </div>
-                      {a.report && (
+                      {a.findings && (
                         <div style={{ marginTop: 8, fontSize: 13, background: 'var(--surface-2)', padding: '8px 12px', borderRadius: 6 }}>
-                          <strong>Synthèse rapport :</strong> {a.report.slice(0, 140)}...
+                          <strong>Synthèse rapport :</strong> {a.findings.slice(0, 140)}...
                         </div>
                       )}
                     </div>
