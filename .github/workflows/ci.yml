@@ -2,7 +2,7 @@ name: DARIYA CI
 
 on:
   push:
-    branches: [main, phase-1-security-stabilization, codex/phase-3-workflows]
+    branches: [main, phase-1-security-stabilization, codex/phase-3-workflows, codex/phase-4-design]
   pull_request:
     branches: [main]
 

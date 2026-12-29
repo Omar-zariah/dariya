@@ -103,6 +103,34 @@ async function run(){
   browser=await chromium.launch({channel:'chrome',headless:true})
   for(const name of [...roles,'other'])await test('login '+name,()=>account(name))
   const {owner:o,admin:a,agent:g,provider:p,other:b}=pages
+  for(const role of ['public',...roles]) await test('responsive '+role,async()=>{
+    const page=pages[role]||await pageFor()
+    const path=role==='public'?'/':'/'+role+'/dashboard'
+    const original=page.viewportSize()
+    try {
+      for(const lang of ['ar','en','fr']){
+        check(await visit(page,'/api/locale?lang='+lang+'&next='+path)===path,'destination')
+        await page.locator('h1').first().waitFor()
+        await page.evaluate(()=>document.fonts.ready)
+        check(await page.locator('html').getAttribute('lang')===lang,'language')
+        check(await page.locator('html').getAttribute('dir')===(lang==='ar'?'rtl':'ltr'),'direction')
+        check(await page.locator('.locales [aria-current]').getAttribute('lang')===lang,'selection')
+        for(const width of [375,390,430,768,1024,1440,1920]){
+          detail=lang+' '+width
+          await page.setViewportSize({width,height:900})
+          check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow')
+          if(width===375&&role!=='public'){
+            await page.locator('.toggle4').click()
+            await page.locator('#links4').waitFor()
+            await page.locator('.toggle4').click()
+          }
+        }
+      }
+    } finally {
+      if(original)await page.setViewportSize(original)
+      await visit(page,'/api/locale?lang=fr&next='+path)
+    }
+  })
   await test('locales',async()=>{
     const page=await pageFor()
     for(const lang of ['ar','en','fr']){

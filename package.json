@@ -15,6 +15,9 @@
     "test:postgres": "node tests/postgres.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/manrope": "6.0.0",
+    "@fontsource-variable/newsreader": "6.0.2",
+    "@fontsource-variable/noto-sans-arabic": "6.0.0",
     "@hookform/resolvers": "^5.2.2",
     "@supabase/ssr": "^0.6.1",
     "@supabase/supabase-js": "^2.57.0",
