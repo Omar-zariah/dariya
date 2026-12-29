@@ -24,12 +24,12 @@ function isPublic(pathname: string) {
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   let response = NextResponse.next({ request });
-  // Keep redirects on the browser's original host, including behind a proxy.
+  // Next middleware requires absolute redirects. Use the request's origin.
   // Forward refreshed session cookies even when no page is rendered.
   function localRedirect(path: string) {
-    const redirect = new NextResponse(null, {status: 307, headers: {
-      Location: path, 'Cache-Control': 'private, no-store',
-    }});
+    const redirect = NextResponse.redirect(new URL(path, request.url), {
+      status: 307, headers: { 'Cache-Control': 'private, no-store' },
+    });
     for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
     return redirect;
   }

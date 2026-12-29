@@ -19,16 +19,19 @@ update profiles set role=case when id=pg_temp.uid(3) then 'admin'
  where id in (select pg_temp.uid(i) from generate_series(1,7) i);
 insert into user_invitations(id,email,role,token_hash,invited_by,expires_at)
  values(pg_temp.uid(92),'invited@example.com','provider','fixture',pg_temp.uid(3),now()+interval '1 hour');
-insert into auth.users(id,email,raw_app_meta_data)
- values(pg_temp.uid(93),'invited@example.com',jsonb_build_object('dariya_invitation_id',pg_temp.uid(92)));
+insert into auth.users(id,email) values(pg_temp.uid(93),'invited@example.com');
+set local role authenticated;
+select pg_temp.deny($q$select provision_dariya_invitation('fixture',pg_temp.uid(93))$q$);
+set local role service_role;
+select provision_dariya_invitation('fixture',pg_temp.uid(93));
+reset role;
 select pg_temp.check_ok((select role='provider' from profiles where id=pg_temp.uid(93)),'invited role');
 select pg_temp.check_ok((select not verified from service_providers where profile_id=pg_temp.uid(93)),'no automatic vetting');
 do $$ begin
- insert into auth.users(id,email,raw_app_meta_data)
-   values(pg_temp.uid(94),'invited@example.com',jsonb_build_object('dariya_invitation_id',pg_temp.uid(92)));
+ perform provision_dariya_invitation('fixture',pg_temp.uid(93));
  raise exception 'Invitation reused';
 exception when raise_exception then if sqlerrm <> 'Invitation unavailable' then raise; end if; end $$;
-select pg_temp.check_ok(not exists(select from profiles where id=pg_temp.uid(94)),'no orphan profile');
+select pg_temp.check_ok((select count(*)=1 from service_providers where profile_id=pg_temp.uid(93)),'one provider record');
 insert into properties(id,owner_id,name,address,assigned_agent_id)
  values(pg_temp.uid(11),pg_temp.uid(1),'Test A','Fixture',pg_temp.uid(6)),
  (pg_temp.uid(12),pg_temp.uid(2),'Test B','Fixture',null);
@@ -39,9 +42,12 @@ insert into subscriptions(id,owner_id,property_id,plan_id)
  select pg_temp.uid(30+i),pg_temp.uid(i),pg_temp.uid(10+i),'basic' from generate_series(1,2) i;
 insert into maintenance_requests(id,property_id,created_by,category,title,description)
  values(pg_temp.uid(41),pg_temp.uid(11),pg_temp.uid(1),'test','Test','Fixture');
+insert into maintenance_requests(id,property_id,created_by,category,title,description)
+ values(pg_temp.uid(42),pg_temp.uid(11),pg_temp.uid(1),'test','Second request','Fixture');
 insert into service_providers(id,profile_id,business_name,specialty,verified)
  select pg_temp.uid(50+i),pg_temp.uid(i),'Test','Fixture',true from generate_series(4,5) i;
 insert into service_assignments(request_id,provider_id) values(pg_temp.uid(41),pg_temp.uid(54));
+insert into service_assignments(request_id,provider_id) values(pg_temp.uid(42),pg_temp.uid(54));
 insert into maintenance_quotes(id,request_id,provider_id,scope,amount,status)
  values(pg_temp.uid(61),pg_temp.uid(41),pg_temp.uid(54),'Fixture',10,'approved');
 
@@ -92,6 +98,18 @@ exception when raise_exception then if sqlerrm <> 'Access denied' then raise; en
 
 select set_config('request.jwt.claim.sub',pg_temp.uid(4)::text,true);
 select pg_temp.check_ok(exists(select from maintenance_requests where id=pg_temp.uid(41)),'assigned technician');
+insert into maintenance_quotes(id,request_id,provider_id,scope,amount)
+ values(pg_temp.uid(62),pg_temp.uid(42),pg_temp.uid(54),'First proposal',25),
+       (pg_temp.uid(63),pg_temp.uid(42),pg_temp.uid(54),'Second proposal',30);
+select pg_temp.check_ok((select status='quoted' from maintenance_requests where id=pg_temp.uid(42)),'provider quote transition');
+select set_config('request.jwt.claim.sub',pg_temp.uid(2)::text,true);
+select pg_temp.deny($q$select decide_maintenance_quote(pg_temp.uid(62),'approved')$q$);
+select set_config('request.jwt.claim.sub',pg_temp.uid(1)::text,true);
+select decide_maintenance_quote(pg_temp.uid(62),'approved');
+select pg_temp.check_ok((select status='rejected' from maintenance_quotes where id=pg_temp.uid(63)),'competing quote closed');
+select pg_temp.deny($q$select decide_maintenance_quote(pg_temp.uid(63),'rejected')$q$);
+select pg_temp.check_ok((select status='approved' from maintenance_requests where id=pg_temp.uid(42)),'no approval rollback');
+select set_config('request.jwt.claim.sub',pg_temp.uid(4)::text,true);
 select pg_temp.check_ok(not exists(select from manual_payments),'technician finances');
 select pg_temp.deny('insert into manual_payments(owner_id,amount) values(auth.uid(),10)');
 select pg_temp.deny($q$insert into maintenance_quotes(request_id,provider_id,scope,amount)

@@ -6,7 +6,8 @@ const { spawn } = require('node:child_process')
 const fs = require('node:fs')
 const env = process.env
 const api = 'http://127.0.0.1:54321'
-const base = 'http://127.0.0.1:3000'
+// Next normalizes loopback hosts in middleware redirects. Keep one cookie origin.
+const base = 'http://localhost:3000'
 if (env.GITHUB_ACTIONS !== 'true' || env.TEST_SUPABASE_DISPOSABLE !== 'yes' ||
     env.NEXT_PUBLIC_SUPABASE_URL !== api || env.TEST_SUPABASE_URL !== api ||
     env.NEXT_PUBLIC_SITE_URL !== base || fs.existsSync('.env.local')) throw Error('Unsafe test target')
@@ -50,6 +51,8 @@ async function submit(page,path,selector,values={},label=Object.keys(values)[0]|
   detail+=' '+label
   const form=page.locator('form'+selector).first()
   check(await form.count(),'form missing')
+  const disclosure=form.locator('xpath=ancestor::details[not(@open)]/summary').first()
+  if(await disclosure.count())await disclosure.click()
   for(const [key,value] of Object.entries(values)){
     detail='field '+key
     const el=form.locator('[name="'+key+'"]').first()
@@ -67,7 +70,7 @@ async function submit(page,path,selector,values={},label=Object.keys(values)[0]|
   const response=await pending
   check(response.status()<400,'http '+response.status())
   const dest=response.headers()['x-action-redirect']||response.headers().location
-  if(dest) check(!/[?&]error=/.test(dest),'action rejected')
+  if(dest) check(!/[?&](contact_)?error=/.test(dest),'action rejected')
   await response.finished()
   if (dest) {
     const target=new URL(dest.split(';')[0],base)
@@ -100,6 +103,14 @@ async function run(){
   browser=await chromium.launch({channel:'chrome',headless:true})
   for(const name of [...roles,'other'])await test('login '+name,()=>account(name))
   const {owner:o,admin:a,agent:g,provider:p,other:b}=pages
+  await test('locales',async()=>{
+    const page=await pageFor()
+    for(const lang of ['ar','en','fr']){
+      check(await visit(page,'/api/locale?lang='+lang+'&next=/')==='/','return URL')
+      check(await page.locator('html').getAttribute('lang')===lang,'locale cookie')
+      check(await page.locator('html').getAttribute('dir')===(lang==='ar'?'rtl':'ltr'),'direction')
+    }
+  })
   await test('registration',async()=>{
     const page=await pageFor()
     await submit(page,'/signup',':has([name=country])',{email:randomUUID()+'@example.com',password,full_name:'Fixture registration',phone:'+212600000001'},'signup')
@@ -127,7 +138,7 @@ async function run(){
     }
   })
   for(const role of roles)await test(role+' profile',async()=>{
-    await submit(pages[role],'/'+role+'/settings',':has([name=full_name])',{full_name:'Updated '+role},'profile')
+    await submit(pages[role],'/'+role+'/settings',':has([name=full_name])',{full_name:'Updated '+role,phone:'+212600000002'},'profile')
     check((await row('profiles',{id:ids[role]})).full_name==='Updated '+role,'profile persistence')
   })
   let property_id,provider_id
@@ -153,6 +164,27 @@ async function run(){
   await test('approve property',async()=>{
     await submit(a,'/admin/properties',':has([name=property_id]):not(:has([name=reason]))')
     check((await row('properties',own)).status==='active','activation')
+  })
+  await test('private download and removal',async()=>{
+    const path='/owner/documents'
+    await submit(o,path,':has([name=file])',{property_id,category:'other',file:{...fixture,name:'temporary.pdf'}})
+    const doc=await row('documents',{property_id,category:'other'})
+    await visit(o,path)
+    const link=await o.locator('a[href*="temporary.pdf"]').first().getAttribute('href')
+    check(new URL(link).origin===api,'signed URL origin')
+    const download=await o.request.get(link,{maxRedirects:0})
+    check(download.ok()&&(await download.body()).equals(fixture.buffer),'download bytes')
+    await submit(o,path,':has([name=document_id][value="'+doc.id+'"])')
+    check(!(await ok(db.from('documents').select('id').eq('id',doc.id))).length,'document retained')
+    check(!(await o.request.get(link,{maxRedirects:0})).ok(),'file retained')
+  })
+  await test('property photo',async()=>{
+    const buffer=await o.screenshot({clip:{x:0,y:0,width:10,height:10}})
+    await submit(o,'/owner/documents',':has([name=file])',{property_id,category:'photo',file:{name:'test.png',mimeType:'image/png',buffer}})
+    const image=await row('property_images',scoped)
+    check(image.storage_path.startsWith(ids.owner+'/'+property_id+'/'),'photo path')
+    await visit(o,'/owner/properties/'+property_id)
+    await o.locator('img[src*="test.png"]').first().waitFor()
   })
   await test('provider verification',async()=>{
     const sp=await ok(db.from('service_providers').insert({profile_id:ids.provider,business_name:'Fixture technician',specialty:'Test'}).select().single())
@@ -251,6 +283,18 @@ async function run(){
     check((await ok(db.from('notifications').select('id').eq('user_id',ids.owner).not('read_at','is',null))).length===1,'read one')
     await submit(o,'/owner/notifications',':has-text("Tout marquer")',{},'read all')
     check(!(await ok(db.from('notifications').select('id').eq('user_id',ids.owner).is('read_at',null))).length,'unread left')
+  })
+  await test('property refusal',async()=>{
+    await submit(b,'/owner/properties',':has([name=property_type])',{name:'Other fixture',city:'Tangier',address:'Second synthetic test',bedrooms:'1',surface_m2:'40'})
+    const second=await row('properties',{owner_id:ids.other})
+    await submit(a,'/admin/properties',':has([name=reason]):has([name=property_id][value="'+second.id+'"])',{reason:'Test refusal fixture'})
+    check((await row('properties',{id:second.id})).status==='paused','refusal status')
+    await visit(o,'/owner/properties')
+    check(!(await o.content()).includes('Other fixture'),'reverse isolation')
+  })
+  await test('provider registration',async()=>{
+    await submit(a,'/admin/providers',':has([name=business_name])',{business_name:'Test directory',specialty:'Test maintenance'})
+    check(!(await row('service_providers',{business_name:'Test directory'})).verified,'automatic verification')
   })
   await test('invitation',async()=>{
     const email=randomUUID()+'@example.com'

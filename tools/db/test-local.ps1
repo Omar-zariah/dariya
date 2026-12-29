@@ -24,7 +24,7 @@ try {
     $env:NEXT_PUBLIC_SUPABASE_URL = $env:TEST_SUPABASE_URL
     $env:NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = $env:TEST_SUPABASE_ANON_KEY
     $env:SUPABASE_SECRET_KEY = $env:TEST_SUPABASE_SECRET_KEY
-    $env:NEXT_PUBLIC_SITE_URL = 'http://127.0.0.1:3000'
+    $env:NEXT_PUBLIC_SITE_URL = 'http://localhost:3000'
     Set-Location ../..
     npm run build
     if ($LASTEXITCODE -ne 0) { throw 'Isolated build failed' }

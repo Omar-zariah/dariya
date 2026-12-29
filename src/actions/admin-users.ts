@@ -116,7 +116,6 @@ export async function acceptInvitation(fd: FormData) {
     email: inv.email,
     password,
     email_confirm: true,
-    app_metadata: { dariya_invitation_id: inv.id },
     user_metadata: { full_name, phone },
   });
 
@@ -124,10 +123,11 @@ export async function acceptInvitation(fd: FormData) {
     fail('/login', 'Impossible d’activer cette invitation. Contactez votre administrateur.');
   }
 
-  // Database provisioning is atomic with Auth creation (migration 012).
-  const { data: accepted, error: checkError } = await admin.from('user_invitations')
-    .select('accepted_by').eq('id', inv.id).eq('accepted_by', createdUser.user.id).single();
-  if (checkError || !accepted) fail('/login', 'Activation incomplète. Contactez votre administrateur.');
+  // Roles are assigned only by a server-only transaction after Auth creation.
+  const { error: provisionError } = await admin.rpc('provision_dariya_invitation', {
+    invitation_hash: tokenHash, account_id: createdUser.user.id,
+  });
+  if (provisionError) fail('/login', 'Activation incomplète. Contactez votre administrateur.');
 
   const db = await supabaseServer();
   const { error: signInError } = await db.auth.signInWithPassword({ email: inv.email, password });
