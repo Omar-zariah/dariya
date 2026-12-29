@@ -141,7 +141,7 @@ async function run(){
   })
   await test('registration',async()=>{
     const page=await pageFor()
-    await submit(page,'/signup',':has([name=country])',{email:randomUUID()+'@example.com',password,full_name:'Fixture registration',phone:'+212600000001'},'signup')
+    await submit(page,'/signup',':has([name=country])',{email:randomUUID()+'@example.com',password,full_name:'Fixture registration',country:'France 🇫🇷',phone:'+212600000001'},'signup')
     await page.waitForURL('**/owner/dashboard*')
     check((await row('profiles',{full_name:'Fixture registration'})).role==='owner','signup role')
   })

@@ -124,3 +124,13 @@ html[lang=ar] body{--display:'Noto Sans Arabic Variable',sans-serif;font-family:
  .coast-actions{font-size:13px}
  .coast-actions .ink-button{padding:15px}
 }
+.auth-page .locales{justify-content:center;margin-bottom:14px;color:var(--ink)}
+.auth-page{background:var(--paper)}
+.auth-page .auth-title{font-family:var(--display);color:var(--ink)}
+[dir=rtl] .auth-page :is(input,select,label){text-align:right}
+@media(max-width:430px){
+ .coast-nav nav{gap:7px;font-size:11px;justify-content:space-between}
+ .coast-nav nav a{padding-block:9px}
+ .coast-actions{gap:12px}
+ .coast-actions a{gap:6px;font-size:12px}
+}

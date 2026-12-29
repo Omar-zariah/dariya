@@ -1,4 +1,7 @@
 'use client';
+import { copy } from '@/lib/copy';
+import type { Lang } from '@/lib/i18n';
+import { Locales } from '@/components/identity';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -15,12 +18,14 @@ import {
 } from 'lucide-react';
 
 interface LoginFormProps {
+  lang: Lang;
   error?: string;
   notice?: string;
   configured: boolean;
 }
 
-export function LoginForm({ error, notice, configured }: LoginFormProps) {
+export function LoginForm({ lang,error, notice, configured }: LoginFormProps) {
+  const l=copy(lang);
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -29,14 +34,14 @@ export function LoginForm({ error, notice, configured }: LoginFormProps) {
   return (
     <div className="auth-shell">
       {/* Brand Header */}
-      <div className="auth-brand-header">
+      <div className="auth-brand-header"><Locales lang={lang} path="/login"/>
         <Link href="/" className="auth-logo-link">
           <span className="auth-logo-star">✦</span>
           <span className="auth-logo-word">
             DARI<span className="auth-logo-mark">Y</span>A
           </span>
         </Link>
-        <p className="auth-brand-sub">Votre patrimoine à Tanger, géré en toute confiance</p>
+        <p className="auth-brand-sub">{l("Votre patrimoine à Tanger, géré en toute confiance","Care for your property in Tangier","العناية بعقارك في طنجة")}</p>
       </div>
 
       {/* Main Card */}
@@ -45,10 +50,10 @@ export function LoginForm({ error, notice, configured }: LoginFormProps) {
 
         <div className="auth-card-inner">
           <div className="auth-card-head">
-            <span className="auth-eyebrow">ACCÈS SÉCURISÉ</span>
-            <h1 className="auth-title">Connexion à votre espace</h1>
+            <span className="auth-eyebrow">{l("ACCÈS SÉCURISÉ","SECURE ACCESS","دخول آمن")}</span>
+            <h1 className="auth-title">{l("Connexion à votre espace","Sign in to your account","الدخول إلى حسابك")}</h1>
             <p className="auth-subtitle">
-              Accédez à vos biens, inspections, devis et comptes rendus en toute sécurité.
+              {l("Accédez à vos biens, inspections, devis et comptes rendus en toute sécurité.","Access your properties, inspections, quotes and reports.","تابع عقاراتك والمعاينات وعروض الأسعار والتقارير.")}
             </p>
           </div>
 
@@ -56,7 +61,7 @@ export function LoginForm({ error, notice, configured }: LoginFormProps) {
             <div className="auth-alert error" role="alert">
               <span className="auth-alert-icon">!</span>
               <div>
-                <strong>Erreur de connexion</strong>
+                <strong>{l("Erreur de connexion","Sign-in error","خطأ في الدخول")}</strong>
                 <p>{error}</p>
               </div>
             </div>
@@ -66,7 +71,7 @@ export function LoginForm({ error, notice, configured }: LoginFormProps) {
             <div className="auth-alert notice" role="status">
               <CheckCircle2 size={16} className="auth-alert-icon-check" />
               <div>
-                <strong>Information</strong>
+                <strong>{l("Information","Information","معلومة")}</strong>
                 <p>{notice}</p>
               </div>
             </div>
@@ -76,8 +81,8 @@ export function LoginForm({ error, notice, configured }: LoginFormProps) {
             <div className="auth-alert error">
               <span className="auth-alert-icon">!</span>
               <div>
-                <strong>Supabase non configuré</strong>
-                <p>Veuillez vérifier les variables d&apos;environnement du serveur.</p>
+                <strong>{l("Supabase non configuré","Supabase is unavailable","الخدمة غير متوفرة")}</strong>
+                <p>{l("Veuillez vérifier les variables d'environnement du serveur.","Check the server configuration.","راجع إعدادات الخادم.")}</p>
               </div>
             </div>
           )}
@@ -97,7 +102,7 @@ export function LoginForm({ error, notice, configured }: LoginFormProps) {
             {/* Email Field */}
             <div className="auth-field">
               <label htmlFor="email" className="auth-label">
-                Adresse e-mail
+                {l("Adresse e-mail","Email","البريد الإلكتروني")}
               </label>
               <div className="auth-input-wrap">
                 <Mail size={17} className="auth-input-icon" />
@@ -107,7 +112,7 @@ export function LoginForm({ error, notice, configured }: LoginFormProps) {
                   type="email"
                   autoComplete="email"
                   required
-                  placeholder="nom@exemple.com"
+                  dir="ltr" placeholder="name@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="auth-input"
@@ -119,10 +124,10 @@ export function LoginForm({ error, notice, configured }: LoginFormProps) {
             <div className="auth-field">
               <div className="auth-label-row">
                 <label htmlFor="password" className="auth-label">
-                  Mot de passe
+                  {l("Mot de passe","Password","كلمة المرور")}
                 </label>
                 <Link href="/forgot-password" className="auth-forgot-link">
-                  Mot de passe oublié ?
+                  {l("Mot de passe oublié ?","Forgot password?","نسيت كلمة المرور؟")}
                 </Link>
               </div>
               <div className="auth-input-wrap">
@@ -142,7 +147,7 @@ export function LoginForm({ error, notice, configured }: LoginFormProps) {
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="auth-password-toggle"
-                  aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                  aria-label={showPassword ? l('Masquer','Hide password','إخفاء كلمة المرور') : l('Afficher','Show password','إظهار كلمة المرور')}
                   tabIndex={-1}
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -159,12 +164,12 @@ export function LoginForm({ error, notice, configured }: LoginFormProps) {
               {isSubmitting ? (
                 <>
                   <div className="auth-spinner" />
-                  <span>Connexion en cours...</span>
+                  <span>{l("Connexion en cours...","Signing in…","جارٍ الدخول…")}</span>
                 </>
               ) : (
                 <>
                   <LogIn size={17} />
-                  <span>Se connecter à mon espace</span>
+                  <span>{l("Se connecter à mon espace","Sign in","تسجيل الدخول")}</span>
                   <ArrowRight size={15} style={{ marginInlineStart: 'auto' }} />
                 </>
               )}
@@ -174,9 +179,9 @@ export function LoginForm({ error, notice, configured }: LoginFormProps) {
           {/* Footer inside card */}
           <div className="auth-card-footer">
             <p className="auth-switch-text">
-              Vous n&apos;avez pas encore d&apos;espace ?{' '}
+              {l("Vous n'avez pas encore d'espace ?","New to DARIYA?","ليس لديك حساب؟")}{' '}
               <Link href="/signup" className="auth-switch-link">
-                Créer un compte propriétaire
+                {l("Créer un compte propriétaire","Create an owner account","إنشاء حساب مالك")}
               </Link>
             </p>
           </div>
@@ -191,18 +196,18 @@ export function LoginForm({ error, notice, configured }: LoginFormProps) {
         </div>
         <div className="auth-trust-item">
           <span className="auth-trust-dot" />
-          <span>Authentification Supabase Auth</span>
+          <span>{l("Authentification Supabase Auth","Supabase Auth","المصادقة عبر Supabase")}</span>
         </div>
         <div className="auth-trust-item">
           <span className="auth-trust-dot" />
-          <span>Tanger, Maroc</span>
+          <span>{l("Tanger, Maroc","Tangier, Morocco","طنجة، المغرب")}</span>
         </div>
       </div>
 
       {/* Return home */}
       <div className="auth-back-link-wrap">
         <Link href="/" className="auth-back-link">
-          ← Retour à l&apos;accueil DARIYA
+          {l("← Retour à l'accueil DARIYA","← Back to DARIYA","العودة إلى داريا →")}
         </Link>
       </div>
     </div>

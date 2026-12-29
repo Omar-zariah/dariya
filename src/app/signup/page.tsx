@@ -1,3 +1,4 @@
+import { language } from '@/lib/i18n-server';
 import { configured } from '@/lib/supabase/server';
 import { SignupForm } from '@/components/auth/SignupForm';
 
@@ -11,7 +12,7 @@ export default async function Signup({
 
   return (
     <main className="auth-page" suppressHydrationWarning>
-      <SignupForm
+      <SignupForm lang={await language()}
         error={params.error}
         notice={params.notice}
         configured={isConfigured}
