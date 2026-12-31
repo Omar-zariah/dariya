@@ -37,7 +37,7 @@ export default async function OwnerDashboard({
   const pending=l('Devis à valider','Quotes to review','عروض للمراجعة');
   const visits=(ins.data||[]).filter(i=>i.status==='scheduled').sort((a,b)=>String(a.scheduled_for).localeCompare(String(b.scheduled_for)));
   return <Overview lang={lang} feedback={await searchParams} failed={[ps,ms,ins,rs,es,ns,qs].some(x=>!!x.error)}
-    title={l('Mes biens à Tanger','My Tangier homes','عقاراتي في طنجة')} action={[t.properties,'/owner/properties']}
+    title={l('Mes biens à Tanger','My Tangier homes','عقاراتي في طنجة')} action={pendingQuotes.length?[pending,'/owner/maintenance']:visits.length?[l('Voir les visites','View visits','عرض المعاينات'),'/owner/inspections']:[properties.length?t.properties:l('Ajouter un bien','Add a property','إضافة عقار'),'/owner/properties']}
     metrics={[
       [pending,pendingQuotes.length,'/owner/maintenance',FileText],
       [l('Demandes ouvertes','Open requests','الطلبات المفتوحة'),pendingRequests,'/owner/maintenance',Wrench],

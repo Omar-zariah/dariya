@@ -31,7 +31,7 @@ export default async function AgentDashboard({ searchParams }: { searchParams: P
     return [home?.name||t.inspections,[date(i.scheduled_for),home?.address].filter(Boolean).join(' · '),'/agent/inspections?selected='+i.id] as [string,string,string];
   });
   return <Overview lang={lang} feedback={await searchParams} failed={!!error}
-    title={l('Mon planning terrain','My field schedule','جدول زياراتي')} action={[t.assignments,'/agent/assignments']}
+    title={l('Mon planning terrain','My field schedule','جدول زياراتي')} action={scheduled.length?[l('Prochaine visite','Next visit','المعاينة التالية'),'/agent/inspections?selected='+scheduled[0].id]:[t.assignments,'/agent/assignments']}
     metrics={[
       [next,scheduled.length,'/agent/assignments',Calendar],
       [l('Demandées','Requested','مطلوبة'),inProgress.length,'/agent/assignments',Clock],

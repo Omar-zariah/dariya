@@ -23,3 +23,9 @@ Run typecheck and build plus the named unit, structure and schema scripts. In to
 The original integration script lacked provider coverage and ignored some read errors. Phase 2 replaces it with loopback-only assertions and checked cleanup.
 
 Add CI lint, browser assertions and an isolated database job. Exercise confirmation, recovery, invitation replay, suspension, inquiry, quote decision, inspection evidence, document expiry and finance reconciliation. Test failure recovery and duplicate submits. Never use production fixtures.
+
+## Local service guide and dashboard refinement
+
+Typecheck and Next build passed with loopback Supabase overrides. Home first load measured 112 kB. Chrome exercised four disclosures at 375, 430, 768, 801, 1024 and 1440 px in fr, ar and en. All 72 interactions showed one open disclosure and no horizontal page overflow. The visit link selected One-time Inspection in all three languages. Axe WCAG 2 A/AA and 2.1 A/AA scans at 375 px reported no violations with the visit panel open. No inquiry was submitted.
+
+Release gate remains open. This local pass did not exercise signed-in shortcuts or tenant isolation on a disposable Supabase instance. Repeat four-role tests with two owners and a technician before release. Earlier CI applies to commit 5070a66 only.

@@ -25,10 +25,11 @@ export function Overview({lang,title,action,metrics,panels,feedback,failed,warni
     <div className="metrics4">{metrics.map(([label,value,href,Icon])=>
       <Link key={label} href={href}><Icon size={22}/><bdi>{value}</bdi>{label}</Link>)}</div>
     <div className="panels4">{panels.map(([label,href,rows])=>
-      <article key={label}><h2><Link href={href}>{label}<ArrowRight size={19}/></Link></h2>
+      <article key={label} data-empty={!rows.length}><h2><Link href={href}>{label}<ArrowRight size={19}/></Link></h2>
         {rows.length?rows.slice(0,5).map(([name,info,path,control],i)=>
           <div key={i}><Link href={path||href}><bdi>{name}</bdi><small dir="auto">{info}</small></Link>{control}</div>):
           <p><Inbox size={21}/>{l('Aucun élément pour le moment.','Nothing here yet.','لا توجد عناصر حالياً.')}</p>}
+        {rows.length>5&&<Link className="more-rows" href={href}>{l('Tout voir','View all','عرض الكل')} · {rows.length}</Link>}
       </article>)}</div>
   </>}
  </section>

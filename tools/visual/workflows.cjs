@@ -46,6 +46,17 @@ async function visit(page,path) {
   await page.locator('[aria-busy=true]').first().waitFor({state:'detached'})
   return new URL(page.url()).pathname
 }
+async function shortcut(role,expected) {
+  const page=pages[role]
+  await visit(page,'/'+role+'/dashboard')
+  detail=role+' dashboard shortcut'
+  await page.locator('.metrics4').waitFor()
+  const link=page.locator('.intro4 a')
+  check(await link.getAttribute('href')===expected,'wrong shortcut')
+  await link.click()
+  await page.waitForURL(base+expected)
+  await page.locator('h1').first().waitFor()
+}
 async function submit(page,path,selector,values={},label=Object.keys(values)[0]||'submit') {
   await visit(page,path)
   detail+=' '+label
@@ -111,6 +122,7 @@ async function run(){
       for(const lang of ['ar','en','fr']){
         check(await visit(page,'/api/locale?lang='+lang+'&next='+path)===path,'destination')
         await page.locator('h1').first().waitFor()
+        if(role!=='public') await page.locator('.metrics4').waitFor()
         await page.evaluate(()=>document.fonts.ready)
         check(await page.locator('html').getAttribute('lang')===lang,'language')
         check(await page.locator('html').getAttribute('dir')===(lang==='ar'?'rtl':'ltr'),'direction')
@@ -176,6 +188,7 @@ async function run(){
     const home=await row('properties',own)
     property_id=home.id
     check(home.status==='pending_verification','wrong intake state')
+    await shortcut('admin','/admin/properties')
     await submit(o,'/owner/properties/'+property_id,':has([name=co_owner_names])',{co_owner_names:'Test contact'})
     check((await row('properties',own)).co_owner_names==='Test contact','property edit')
   })
@@ -231,6 +244,10 @@ async function run(){
     await submit(p,'/provider/quotations',':has([name=scope])',{request_id,labor_amount:'100',materials_amount:'50',tax_amount:'0',coordination_fee_mad:'0',scope:'Test quote fixture'},'quote')
     const q=await row('maintenance_quotes',{request_id})
     check(Number(q.amount)===150,'quote total')
+    await shortcut('provider','/provider/quotations')
+    await shortcut('owner',m)
+    await visit(b,'/owner/dashboard')
+    check(await b.locator('.panels4').getByText('Test quote fixture').count()===0,'other owner quote visible')
     check((await row('maintenance_requests',{id:request_id})).status==='quoted','provider transition')
     await submit(o,m,':has([name=decision][value=rejected])',{},'reject')
     check((await row('maintenance_requests',{id:request_id})).status==='reviewed','reject state')
@@ -246,6 +263,7 @@ async function run(){
     const i=await row('inspections',scoped)
     await submit(a,'/admin/inspections',':has([name=agent_id])',{date:'2030-01-02',agent_id:ids.agent})
     const path='/agent/inspections?selected='+i.id
+    await shortcut('agent',path)
     for(const area of ['entrance','living_room','kitchen','bathroom','bedrooms','windows','doors','electricity','plumbing','general'])
       await submit(g,path,':has([name=area][value='+area+']):has(select)',{condition:area==='doors'?'attention':'not_checked',notes:'Test only'},area)
     await submit(g,path,':has(input[name=area][value=doors]):has(input[name=condition])',{},'anomaly')

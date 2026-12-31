@@ -59,7 +59,7 @@ export default async function AdminDashboard({
   const mad=(n:number)=>money(n,lang);
   return <Overview lang={lang} feedback={await searchParams}
     failed={[ownersRes,propertiesRes,requestsRes,quotesRes,inspectionsRes,providersRes,ticketsRes,subscriptionsRes,paymentsRes,expensesRes,activityRes].some(x=>!!x.error)}
-    title={l('Suivi des opérations','Operations overview','متابعة العمليات')} action={[t.maintenance,'/admin/maintenance']}
+    title={l('Suivi des opérations','Operations overview','متابعة العمليات')} action={requestsSubmitted.length?[l('Examiner les demandes','Review requests','مراجعة الطلبات'),'/admin/maintenance']:pendingProps.length?[l('Vérifier les biens','Review properties','مراجعة العقارات'),'/admin/properties']:ticketsOpen.length?[t.support,'/admin/support']:[t.maintenance,'/admin/maintenance']}
     metrics={[
       [t.owner,ownersRes.data?.length||0,'/admin/customers',Users],
       [t.properties,properties.length,'/admin/properties',Building2],

@@ -54,7 +54,7 @@ export default async function ProviderDashboard({ searchParams }: { searchParams
   const active=l('Interventions actives','Active jobs','الأعمال الجارية');
   return <Overview lang={lang} feedback={await searchParams} failed={failed}
     warning={!sp?.verified?l('Profil non vérifié. Contactez DARIYA.','Profile unverified. Contact DARIYA.','الملف غير موثق. تواصل مع داريا.'):undefined}
-    title={sp?.business_name||t.jobs} action={[t.jobs,'/provider/jobs']}
+    title={sp?.business_name||t.jobs} action={activeJobs.length?[active,'/provider/jobs']:pendingQuotes.length?[pending,'/provider/quotations']:[t.jobs,'/provider/jobs']}
     metrics={[
       [active,activeJobs.length,'/provider/jobs',Wrench],
       [pending,pendingQuotes.length,'/provider/quotations',Clock],

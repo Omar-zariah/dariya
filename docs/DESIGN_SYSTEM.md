@@ -13,3 +13,9 @@ The current globals.css uses forest #0D5C4A, paper #F7F9F7 and orange #D97746. P
 |Content|Lucide icons, accessible icon names, real evidence only. Show dates, currency and role in local format. Mirror directional icons and use inline-start/end spacing.|
 
 Validate AA contrast, 200% zoom, keyboard order and all seven widths. Record changes against the [baseline](UI_UX_AUDIT.md).
+
+## Service guide and dashboard shortcuts
+
+Visitors can expand one service at a time with the keyboard or pointer. The visit link opens the inquiry form with One-time Inspection selected. It does not book an inspection. Confirm availability separately. Keep personal documents and access codes out of inquiries.
+
+Owners see quotes before scheduled visits. Administrators see submitted requests before pending property reviews and support. Agents can open the first scheduled inspection. Providers see active jobs before pending quotes. These shortcuts navigate only. Existing role checks and approval workflows still apply.

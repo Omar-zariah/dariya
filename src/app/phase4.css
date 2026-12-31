@@ -145,3 +145,46 @@ html[lang=ar] body{--display:'Noto Sans Arabic Variable',sans-serif;font-family:
  .auth-page .auth-fields-row{display:grid;grid-template-columns:minmax(0,1fr)}
  .auth-page :is(.auth-input,.auth-select){font-size:16px}
 }
+
+/* Service discovery and account navigation */
+.signup-note,.privacy-note,.guide-grid summary,.guide-grid a{display:flex;align-items:center;gap:12px}
+.signup-note{font-size:13px;font-weight:650;color:#415b53;margin-top:18px}
+.signup-note svg,.privacy-note svg,.guide-grid svg{flex:none}
+.privacy-note{align-items:flex-start;max-width:42ch;color:#375249}
+.privacy-note svg{margin-top:4px}
+.contact4 form{background:white;border-radius:22px;padding:clamp(18px,3vw,40px);box-shadow:0 12px 40px #142b3b0a}
+.contact4 textarea::placeholder{color:#566a74}
+.guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.guide-grid details{border:1px solid #ffffff3d;border-radius:18px}
+.guide-grid summary{cursor:pointer;padding:22px;font-size:18px;font-weight:700;list-style:none}
+.guide-grid summary::-webkit-details-marker{display:none}
+.guide-grid summary svg:last-child{margin-inline-start:auto}
+.guide-grid details[open]{background:#203f50}
+.guide-grid details[open] summary svg:last-child{transform:rotate(45deg)}
+.guide-grid details>div{padding:0 24px 24px}
+.guide-grid p{color:#d7e4ea}
+.guide-grid ol{margin:22px 0;counter-reset:guide}
+.guide-grid li{display:flex;align-items:baseline;gap:14px;margin:14px 0;line-height:1.55}
+.guide-grid li::before{counter-increment:guide;content:counter(guide);flex:none;width:28px;line-height:28px;text-align:center;border-radius:50%;background:#ffffff16;color:#ffbe98;font-weight:800}
+.guide-grid a{width:fit-content;color:#ffc49f;font-weight:750;min-height:44px}
+.coast .guide-grid a:hover{color:white;text-decoration:underline}
+.guide-grid summary:hover{background:#ffffff0a;border-radius:18px}
+@media(min-width:801px){
+ .guide-grid{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:420px}
+ .guide-grid details{width:43%}
+ .guide-grid details>div{position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);width:51%;padding:0}
+ .guide-grid:not(:has(details[open])) details{width:100%}
+}
+@media(max-width:800px){
+ .guide-grid{grid-template-columns:1fr}
+ .guide-grid summary{font-size:16px;padding:18px}
+}
+.panels4 article[data-empty=true]{background:transparent;box-shadow:none}
+.panels4 article[data-empty=true] p{padding-bottom:0}
+.more-rows{display:block;color:var(--clay);font-weight:750;padding-top:12px}
+.panels4 article>div>a{flex:1;min-width:min(100%,170px)}
+.metrics4 a:hover,.panels4 article:focus-within{box-shadow:0 10px 24px #142b3b0c}
+@media(prefers-reduced-motion:no-preference){
+ .metrics4 a,.ink-button{transition:transform .18s,box-shadow .18s,background .18s}
+ .metrics4 a:hover,.ink-button:hover{transform:translateY(-2px)}
+}
