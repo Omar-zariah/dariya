@@ -320,8 +320,12 @@ async function run(){
     check((await row('support_tickets',{user_id:ids.owner})).status==='resolved','resolution')
   })
   for(const lang of ['fr','en','ar']) await test('public quote '+lang,async()=>{
-    const page=await pageFor()
     const email=randomUUID()+'@example.com'
+    const page=await pageFor()
+    try { await checkQuote(page,lang,email) }
+    finally { await page.context().close() }
+  })
+  async function checkQuote(page,lang,email){
     await page.setViewportSize({width:lang==='en'?1440:375,height:900})
     await page.emulateMedia({reducedMotion:'reduce'})
     await visit(page,'/api/locale?lang='+lang+'&next=/')
@@ -365,8 +369,7 @@ async function run(){
     check(await a.getByText(saved,{exact:true}).count()===1,'admin message')
     await submit(a,'/admin/support',':has([name=inquiry_id][value="'+inquiry.id+'"])',{status:'contacted'})
     check((await row('contact_inquiries',{email})).status==='contacted','inquiry status')
-    await page.context().close()
-  })
+  }
   await test('owner isolation',async()=>{
     check(!!property_id,'missing home')
     for(const path of ['properties','maintenance','finances','inspections','properties/'+property_id]){
@@ -395,8 +398,9 @@ async function run(){
   })
   await test('invitation',async()=>{
     const email=randomUUID()+'@example.com'
-    await submit(a,'/admin/customers',':has([name=role])',{role:'provider',email,business_name:'Invitation Fixture',specialty:'Test'})
-    await a.waitForURL(u=>u.searchParams.has('notice'))
+    await submit(a,'/admin/customers',':has([name=role])',{role:'provider',email,business_name:'Invitation Fixture',specialty:'Test'},'create invitation')
+    detail='invitation redirect'
+    await a.waitForURL(u=>u.pathname==='/admin/customers'&&u.searchParams.has('notice'),{timeout:20000})
     const link=new URL(a.url()).searchParams.get('notice').match(/\/invite\?token=[a-f0-9]{64}/)?.[0]
     check(!!link,'invitation link')
     const invited=await pageFor()
