@@ -1,3 +1,4 @@
+import { QuoteMessage } from '@/components/quote-message';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, ArrowDown, ShieldCheck, LockKeyhole, MapPin, ClipboardCheck, Wrench, KeyRound, FolderOpen, Plus } from 'lucide-react';
@@ -25,6 +26,7 @@ export default async function Home({searchParams}:{searchParams:Promise<{contact
   const signup=l('Créer mon espace','Create my account','إنشاء حساب');
   const login=l('Connexion','Sign in','تسجيل الدخول');
   const contact=l('Nous contacter','Contact us','تواصل معنا');
+  const ask=l('Demander un devis','Request a quote','اطلب عرض سعر');
   const nav=[
     ['services',l('Services','Services','الخدمات')],['how',l('Comment ça marche','How it works','كيف تعمل المنصة')],
     ['plans',l('Tarifs','Pricing','الأسعار')],['faq',l('Questions','FAQ','الأسئلة')],['contact',l('Contact','Contact','تواصل معنا')]
@@ -52,6 +54,7 @@ export default async function Home({searchParams}:{searchParams:Promise<{contact
     ['full','Full Management',l('Pour un bien loué','For rental properties','للعقارات المؤجرة')]
   ];
   const faq=[
+    [l('Puis-je adapter le service à mon budget ?','Can I tailor the service to my budget?','هل يمكن تكييف الخدمة مع ميزانيتي؟'),l('Indiquez vos priorités et, si vous le souhaitez, votre budget en dirhams. Demandez à comparer une visite ponctuelle et un suivi régulier avant de choisir.','Share your priorities and, if you wish, your budget in dirhams. Ask to compare a one-time visit with ongoing care before you choose.','اذكر أولوياتك وميزانيتك بالدرهم إن شئت. اطلب مقارنة سعر معاينة واحدة بالمتابعة المنتظمة قبل الاختيار.')],
     [l('Où intervenez-vous ?','Where do you operate?','أين تتوفر الخدمة؟'),l('Nous démarrons à Tanger. Indiquez le quartier de votre logement pour vérifier la disponibilité.','We are starting in Tangier. Tell us your neighbourhood so we can check availability.','نبدأ في طنجة. أخبرنا بالحي الذي يقع فيه منزلك لنتحقق من توفر الخدمة.')],
     [l('Qui valide les travaux ?','Who approves repairs?','من يوافق على الإصلاحات؟'),l('Vous pouvez accepter ou refuser les devis dans votre espace. Les autorisations d’urgence se règlent séparément.','You can accept or decline quotes in your account. Emergency authorizations are managed separately.','يمكنك قبول عروض الأسعار أو رفضها في حسابك. تُدار أذونات الطوارئ بشكل منفصل.')],
     [l('Comment suivre une visite ?','How do I follow a visit?','كيف أتابع المعاينة؟'),l('Consultez la date prévue dans la rubrique Visites. Le rapport y sera disponible une fois la visite finalisée.','Open Inspections to check the scheduled date. The report appears there once the visit is finalized.','افتح قسم المعاينات للاطلاع على الموعد. سيظهر التقرير هناك بعد إتمام المعاينة.')],
@@ -70,12 +73,17 @@ export default async function Home({searchParams}:{searchParams:Promise<{contact
         <div>
           <div className="kicker"><MapPin size={16}/>{city} · {l('Maroc','Morocco','المغرب')}</div>
           <h1>{l('Votre maison au Maroc,','Your home in Morocco,','بيتك في المغرب،')} <em>{l('même de loin.','even from afar.','قريب منك دائماً.')}</em></h1>
-          <p>{l('Depuis l’étranger, gardez un œil sur votre logement à Tanger. Suivez les visites, validez les devis et retrouvez vos loyers dans un seul espace.','Look after your Tangier home from abroad. Follow inspections, approve repairs and track rental income in one place.','تابع منزلك في طنجة من الخارج. راجع المعاينات ووافق على عروض الإصلاح وتابع الإيجارات في مكان واحد.')}</p>
-          <div className="coast-actions"><Link href="/signup" className="ink-button">{signup}<ArrowRight size={19}/></Link>
+          <p>{l('Vous vivez à l’étranger ? À Tanger, suivez les visites de votre logement en photos, examinez les devis et décidez des travaux à distance.','Living abroad? See photos from visits to your Tangier home, review repair quotes and decide what goes ahead.','تعيش خارج المغرب؟ تابع معاينات منزلك في طنجة بالصور، وراجع عروض الأسعار وقرّر ما تودّ إصلاحه عن بُعد.')}</p>
+          <div className="coast-actions"><a href="#contact" className="ink-button">{ask}<ArrowRight size={19}/></a>
             <a href="#services">{l('Découvrir les services','Explore services','اكتشف الخدمات')}<ArrowDown size={16}/></a></div>
-          <div className="signup-note"><ShieldCheck size={18}/>{l('Inscription sans paiement. Vous décidez des devis.','No payment at signup. You decide on quotes.','التسجيل دون دفع. أنت من يقرر قبول عروض الأسعار.')}</div>
+          <div className="signup-note"><ShieldCheck size={18}/>{l('Sans compte, sans paiement et sans engagement.','No account, payment or commitment required.','دون حساب أو دفع أو التزام.')}</div>
         </div>
         <Image src={terrace} alt={l('Illustration d’une terrasse sur la baie de Tanger','Illustrated terrace overlooking Tangier Bay','رسم لشرفة تطل على خليج طنجة')} priority sizes="(max-width: 800px) 100vw, (max-width: 1340px) 47vw, 590px"/>
+      </section>
+      <section className="trust-line wrap4" aria-label={l('Le suivi de votre logement','How you stay informed','كيف تتابع عقارك')}>
+        <div><ClipboardCheck/><div><h2>{l('Après la visite','After a visit','بعد المعاينة')}</h2><p>{l('Consultez le rapport et les photos disponibles.','Review the report and available photos.','راجع التقرير والصور المتاحة.')}</p></div></div>
+        <div><Wrench/><div><h2>{l('Avant les travaux','Before repairs','قبل الإصلاحات')}</h2><p>{l('Acceptez ou refusez le devis dans votre espace.','Accept or decline the quote in your account.','اقبل عرض السعر أو ارفضه في حسابك.')}</p></div></div>
+        <div><KeyRound/><div><h2>{l('Pour vos locations','For rental homes','للعقارات المؤجرة')}</h2><p>{l('Comparez les loyers enregistrés et les dépenses.','Compare recorded rent with expenses.','قارن الإيجارات المسجلة بالمصاريف.')}</p></div></div>
       </section>
       <section className="band4" id="services"><div className="wrap4 section4">
         <div className="kicker">{nav[0][1]}</div>
@@ -89,7 +97,7 @@ export default async function Home({searchParams}:{searchParams:Promise<{contact
             </div>
           </details>)}</div>
       </div></section>
-      <section className="wrap4 section4 split4" id="how"><h2>{nav[1][1]}</h2>
+      <section className="wrap4 section4 split4" id="how"><div><h2>{l('Prêt à nous confier votre logement ?','Ready to get started?','هل أنت مستعد للبدء؟')}</h2><Link className="ink-button account-start" href="/signup">{signup}<ArrowRight size={18}/></Link></div>
         <ol>{steps.map((step,i)=><li key={step}><span dir="ltr">0{i+1}</span>{step}</li>)}</ol>
       </section>
       <section className="wrap4 section4" id="plans"><div className="kicker">{nav[2][1]}</div>
@@ -104,16 +112,19 @@ export default async function Home({searchParams}:{searchParams:Promise<{contact
             <h3>{[l('Essentiel','Essential','الأساسية'),l('Suivi régulier','Regular care','المتابعة'),l('Gestion complète','Full management','الإدارة الكاملة')][i]}</h3>
             <p>{description}</p><strong>{price||l('Sur demande','On request','عند الطلب')}</strong>
             {price&&<small>{plan?.monthly_mad!=null?l('par mois','per month','شهرياً'):l('des loyers encaissés','of rent collected','من الإيجار المحصّل')}</small>}
-            <a href={'/?service='+encodeURIComponent(service)+'#contact'}>{contact}<ArrowRight size={17}/></a>
+            <a href={'/?service='+encodeURIComponent(service)+'#contact'}>{ask}<ArrowRight size={17}/></a>
           </article>
         })}</div>
-        {plans?.length===0&&<a href="#contact">{contact}</a>}
+        <div className="single-visit"><div><h3>{l('Une seule visite vous suffit ?','Only need one visit?','هل تحتاج إلى معاينة واحدة؟')}</h3>
+          <p>{l('Précisez le quartier et la période souhaitée pour demander un tarif ponctuel.','Tell us the neighborhood and preferred dates to ask for a one-time price.','اذكر الحي والموعد المناسب لطلب سعر معاينة واحدة.')}</p></div>
+          <a href="/?service=One-time%20Inspection#contact">{l('Demander le tarif','Ask for a price','استفسر عن السعر')}<ArrowRight size={18}/></a></div>
       </section>
       <section className="wrap4 section4 split4" id="faq"><h2>{l('Questions fréquentes','Common questions','الأسئلة الشائعة')}</h2>
         <div>{faq.map(([q,a])=><details key={q}><summary>{q}<Plus size={20}/></summary><p>{a}</p></details>)}</div>
       </section>
       <section id="contact" className="contact4"><div className="wrap4 section4 split4">
         <div><div className="kicker">{contact}</div><h2>{l('Parlons de votre logement.','Tell us about your home.','حدّثنا عن منزلك.')}</h2>
+          <p className="quote-intro">{l('Indiquez vos priorités, la date souhaitée et votre budget si vous en avez un. Cette demande ne réserve aucune visite et ne vaut pas accord pour des travaux.','Tell us your priorities, preferred date and budget if you have one. This inquiry does not book a visit or authorize repairs.','اذكر أولوياتك والموعد المناسب وميزانيتك إن شئت. هذا الطلب لا يحجز معاينة ولا يأذن بأي إصلاحات.')}</p>
           <div className="privacy-note"><LockKeyhole size={21}/><p>{l('Le quartier et votre besoin suffisent. Gardez vos clés, codes d’accès et documents personnels pour un échange sécurisé.','Your neighborhood and a short description are enough. Keep access codes and personal documents out of this form.','يكفي ذكر الحي ووصف الطلب. لا تضع رموز الدخول أو الوثائق الشخصية هنا.')}</p></div>
         </div>
         <form action={submitContactInquiry}>
@@ -123,11 +134,12 @@ export default async function Home({searchParams}:{searchParams:Promise<{contact
           <label>{l('Adresse e-mail','Email','البريد الإلكتروني')}<input name="email" dir="ltr" type="email" autoComplete="email" required/></label>
           <label>{l('Téléphone (facultatif)','Phone (optional)','الهاتف (اختياري)')}<input name="phone" dir="ltr" type="tel" autoComplete="tel"/></label>
           <label>{l('Ville','City','المدينة')}<input name="city" defaultValue={city} required/></label>
-          <label className="wide4">{l('Service souhaité','Service','الخدمة المطلوبة')}<select name="service_interest" defaultValue={params.service} required>
+          <label className="wide4">{l('Service souhaité','Service','الخدمة المطلوبة')}<select name="service_interest" defaultValue={params.service||'Advice'} required>
+            <option value="Advice">{l('Je souhaite un conseil','Help me choose','أحتاج إلى مساعدة في الاختيار')}</option>
             {offers.map(([,value,text])=><option key={value} value={value}>{text}</option>)}
             <option value="One-time Inspection">{l('Visite ponctuelle','One-time visit','معاينة واحدة')}</option>
           </select></label>
-          <label className="wide4">{l('Message (10 caractères minimum)','Message (at least 10 characters)','الرسالة (10 أحرف على الأقل)')}<textarea name="message" placeholder={l('Ex. Je souhaite une visite à Malabata avant mon retour.','For example, I need a visit in Malabata before I return.','مثلاً، أحتاج إلى معاينة في ملاباطا قبل عودتي.')} rows={4} minLength={10} maxLength={2000} required/></label>
+          <QuoteMessage lang={lang}/>
           <label className="wide4 consent4"><input type="checkbox" name="consent_accepted" required/>{l('J’accepte que DARIYA utilise ces informations pour répondre à ma demande.','I agree that DARIYA may use these details to respond to my inquiry.','أوافق على استخدام داريا لهذه البيانات للرد على طلبي.')}</label>
           <button className="ink-button wide4">{l('Envoyer ma demande','Send inquiry','إرسال الطلب')}<ArrowRight size={18}/></button>
         </form>

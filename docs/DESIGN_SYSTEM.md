@@ -27,3 +27,7 @@ On tall desktop screens keep the navigation visible and offset section anchors b
 ## Portal navigation
 
 Each mobile role has a bottom navigation bar for its first three destinations. The full menu stays available for less frequent tasks. Hide the shortcuts while editing fields and when the full menu opens. A breadcrumb returns to the dashboard. The profile link opens settings. Use a visible required marker, labeled inputs and text with status icons.
+
+## Quote-first landing page
+
+Visitors can ask for advice without signing up or choose a specific plan or a one-time visit. The optional fee question appends editable text to the draft. It requests cost details and alternatives without promising a discount. The form creates an inquiry only. Registration remains available under the onboarding steps.

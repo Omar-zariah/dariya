@@ -37,3 +37,11 @@ Local typecheck and Next build passed with database access disabled. Chrome chec
 ## Forest portal release
 
 The [dashboard workflow](https://github.com/Omar-zariah/dariya/actions/workflows/ci.yml?query=branch%3Acodex%2Fdashboard-checks) now checks the mobile navigation for every role in French, Arabic and English at 375 px. It verifies the active overview, follows the second destination and returns using the breadcrumb before testing the full menu. Require both the verification and disposable Supabase jobs to pass on the same commit before promotion. No production fixtures.
+
+## Quote-first landing checks
+
+Local typecheck and Next build passed with Supabase disabled. Chrome checked seven widths in French, Arabic and English with reduced motion. At 375 and 1440 px, the hero reached the form, the fee helper preserved the draft and blocked duplicate insertion, editing re-enabled it, and the footer returned to the top. Axe reported no A/AA violations in these six samples. The single-visit link selected One-time Inspection in all three languages. No submission, signed-in retest or conversion measurement was performed. Verify inquiry persistence and administrator receipt on disposable Supabase before release.
+
+## Quote workflow in GitHub Actions
+
+The [isolated browser job](https://github.com/Omar-zariah/dariya/actions/workflows/ci.yml?query=branch%3Acodex%2Fdashboard-checks) submits three synthetic public inquiries. French uses the advice default, English selects Basic Care and Arabic selects a one-time inspection. Each scenario checks the hero link, message length, fee helper, consent, confirmation, stored message and service, administrator visibility and transition to contacted. The browser only connects to loopback services. Require both CI jobs green on the exact candidate before promotion.

@@ -313,3 +313,33 @@ input:is([type=checkbox],[type=radio]){accent-color:var(--ink)}
 }
 @media(max-height:460px){.quick-nav{display:none}}
 @media print{.quick-nav,.rail4,.trail,.desk4>header{display:none}.workspace4{display:block}}
+
+/* Help owners understand the service before requesting a quote. */
+.trust-line{border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4%;padding-block:48px 60px}
+.trust-line>div{display:flex;align-items:flex-start;gap:16px}
+.trust-line svg{color:var(--bronze);flex:none;width:26px;height:26px;stroke-width:1.6}
+.trust-line h2,.single-visit h3{font-size:18px;font-weight:750;margin:0 0 7px}
+.trust-line p,.single-visit p,.quote-intro{line-height:1.7;color:#42574b}
+.account-start{width:fit-content}
+.single-visit{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:32px;margin-top:24px;border:1px solid var(--line);border-radius:18px}
+.single-visit a,.quote-message button{display:inline-flex;align-items:center;gap:10px;font-weight:750;color:var(--bronze);min-height:44px}
+.single-visit a{flex:none}
+.quote-intro{max-width:42ch;margin-bottom:28px}
+.quote-message{display:grid;gap:8px;min-width:0}
+.quote-message button{font-size:14px;text-align:start;justify-self:start}
+.quote-message button:hover:not(:disabled),.single-visit a:hover{text-decoration:underline;text-underline-offset:4px}
+.quote-message button:disabled{color:#526458;cursor:default}
+.quote-message svg{flex:none}
+.contact4 form [role]{border-inline-start:3px solid var(--bronze);padding:12px 16px;background:var(--paper)}
+@media(max-width:900px){
+ .trust-line{grid-template-columns:1fr;gap:26px;padding-block:36px 48px}
+ .single-visit{align-items:flex-start;flex-direction:column;gap:12px;padding:22px}
+}
+@media(max-width:640px){
+ .opening .coast-actions{gap:10px 18px}
+ .opening .coast-actions a{font-size:14px}
+ .opening .coast-actions a:first-child{width:100%}
+ .opening .coast-actions a:last-child{margin-inline:auto}
+ .opening .coast-actions{margin-bottom:6px}
+ .opening .signup-note{margin-top:0;justify-content:center;text-align:center}
+}
