@@ -71,7 +71,7 @@ export async function createInvitation(fd: FormData) {
   const inviteUrl = `${siteUrl}/invite?token=${rawToken}`;
 
   revalidatePath('/admin/customers');
-  redirect('/admin/customers?notice=' + encodeURIComponent(`Invitation créée (valide 72h). Lien à transmettre : ${inviteUrl}`));
+  return { inviteUrl };
 }
 
 /** Public: accept an admin-issued single-use invitation token */

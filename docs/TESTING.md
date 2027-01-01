@@ -45,3 +45,5 @@ Local typecheck and Next build passed with Supabase disabled. Chrome checked sev
 ## Quote workflow in GitHub Actions
 
 The [isolated browser job](https://github.com/Omar-zariah/dariya/actions/workflows/ci.yml?query=branch%3Acodex%2Fdashboard-checks) submits three synthetic public inquiries. French uses the advice default, English selects Basic Care and Arabic selects a one-time inspection. Each scenario checks the hero link, message length, fee helper, consent, confirmation, stored message and service, administrator visibility and transition to contacted. The browser only connects to loopback services. Require both CI jobs green on the exact candidate before promotion.
+
+The quote release also exercises administrator invitations. The administrator receives a one-time link in the form result without a query string on the account management page. The browser test requires a persisted invitation, visible link, successful activation, consumed invitation and unverified provider profile. Never print the link.

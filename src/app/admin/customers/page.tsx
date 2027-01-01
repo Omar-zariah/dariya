@@ -2,7 +2,8 @@ import { currentUser } from '@/lib/auth';
 import { language } from '@/lib/i18n-server';
 import { dateText } from '@/lib/i18n';
 import { Card, Alert, Empty, Status, Field } from '@/components/ui';
-import { createInvitation, toggleUserSuspension } from '@/actions/admin-users';
+import { toggleUserSuspension } from '@/actions/admin-users';
+import { InvitationForm } from '@/components/invitation-form';
 import { Users, UserPlus, Ban, CheckCircle } from 'lucide-react';
 
 export default async function AdminCustomers({ searchParams }: { searchParams: Promise<{ error?: string; notice?: string }> }) {
@@ -39,7 +40,7 @@ export default async function AdminCustomers({ searchParams }: { searchParams: P
         <h2 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <UserPlus size={16} color="#3B82F6" /> Inviter un Agent, Prestataire ou Administrateur
         </h2>
-        <form action={createInvitation} className="fields">
+        <InvitationForm lang={lang}>
           <Field name="email" label="E-mail du destinataire" type="email" required placeholder="agent@exemple.com" />
           <Field name="role" label="Rôle attribué">
             <option value="agent">Agent de terrain (Inspecteur)</option>
@@ -50,7 +51,7 @@ export default async function AdminCustomers({ searchParams }: { searchParams: P
           <Field name="specialty" label="Spécialité (si prestataire)" placeholder="Ex: Plomberie, Électricité" />
           <Field name="contact_phone" label="Téléphone (facultatif)" placeholder="+212 6..." />
           <div><button className="btn" type="submit">Générer le lien d&apos;invitation (72h)</button></div>
-        </form>
+        </InvitationForm>
       </Card>
 
       {/* Invitations History */}

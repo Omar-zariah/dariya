@@ -412,11 +412,11 @@ async function run(){
     check(post.status()<400,'invitation response')
     check(await ok(db.from('user_invitations').select('id').eq('email',email).single()),'invitation write')
     detail='invitation confirmation'
-    await adminTab.locator('.notice[role=status]').waitFor()
-    await adminTab.waitForURL(u=>u.pathname==='/admin/customers'&&u.searchParams.has('notice'))
-    const link=new URL(adminTab.url()).searchParams.get('notice').match(/\/invite\?token=[a-f0-9]{64}/)?.[0]
+    const displayed=adminTab.locator('[role=status] [data-invitation-link]')
+    await displayed.waitFor()
+    const link=(await displayed.innerText()).match(/\/invite\?token=[a-f0-9]{64}/)?.[0]
     check(!!link,'invitation link')
-    check((await adminTab.locator('.notice[role=status]').innerText()).includes(link),'visible link')
+    check(new URL(adminTab.url()).search==='' ,'invitation in admin URL')
     await adminTab.close()
     const invited=await pageFor()
     await submit(invited,link,':has([name=token])',{full_name:'Invited Fixture',password},'activate')
