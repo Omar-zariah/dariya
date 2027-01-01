@@ -118,11 +118,16 @@ async function run(){
     const page=pages[role]||await pageFor()
     const path=role==='public'?'/':'/'+role+'/dashboard'
     const original=page.viewportSize()
+    const timeout=20000
     try {
       for(const lang of ['ar','en','fr']){
         check(await visit(page,'/api/locale?lang='+lang+'&next='+path)===path,'destination')
-        await page.locator('h1').first().waitFor()
-        if(role!=='public') await page.locator('.metrics4').waitFor()
+        detail=lang+' dashboard readiness'
+        await page.locator('h1').first().waitFor({timeout})
+        if(role!=='public'){
+          await page.locator('.metrics4').waitFor({timeout})
+          await page.locator('.toggle4:enabled').waitFor({state:'attached',timeout})
+        }
         await page.evaluate(()=>document.fonts.ready)
         check(await page.locator('html').getAttribute('lang')===lang,'language')
         check(await page.locator('html').getAttribute('dir')===(lang==='ar'?'rtl':'ltr'),'direction')
@@ -135,20 +140,27 @@ async function run(){
             const shortcuts=page.locator('.quick-nav a')
             check(await shortcuts.count()===3&&await shortcuts.first().isVisible(),'mobile shortcuts')
             check(await shortcuts.first().getAttribute('aria-current')==='page','current dashboard')
-            await page.locator('.quick-nav').getByRole('link').nth(1).click()
-            await page.locator('.trail a').waitFor()
-            await page.locator('.trail a').click()
-            await page.waitForURL(base+path)
-            await page.locator('.metrics4').waitFor()
-            await page.locator('.toggle4').click()
-            await page.locator('#links4').waitFor()
-            await page.locator('.toggle4').click()
+            detail=lang+' open shortcut'
+            await shortcuts.nth(1).click({timeout})
+            await page.locator('.trail a').waitFor({timeout})
+            detail=lang+' return via breadcrumb'
+            await page.locator('.trail a').click({timeout})
+            await page.waitForURL(base+path,{timeout})
+            await page.locator('.metrics4').waitFor({timeout})
+            detail=lang+' expand menu'
+            await page.locator('.toggle4').click({timeout})
+            await page.locator('#links4').waitFor({timeout})
+            detail=lang+' collapse menu'
+            await page.locator('.toggle4').click({timeout})
+            await page.locator('#links4').waitFor({state:'hidden',timeout})
           }
         }
       }
     } finally {
+      const lastStep=detail
       if(original)await page.setViewportSize(original)
       await visit(page,'/api/locale?lang=fr&next='+path)
+      detail=lastStep
     }
   })
   await test('locales',async()=>{

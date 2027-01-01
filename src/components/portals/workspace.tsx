@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LayoutDashboard, Building2, Wrench, ClipboardCheck, Key, Wallet, FolderLock, Bell, MessageCircle, UserRound, Users, UserCheck, MessageSquare, Settings, Calendar, CheckSquare, FileText, CheckCircle2, LogOut, Menu, X } from 'lucide-react';
 import { Locales, Wordmark } from '../identity';
 import { copy, labels } from '@/lib/copy';
@@ -21,11 +21,13 @@ export function Workspace({children,role,lang,name}:{children:React.ReactNode;ro
   const section=routes[role].find(([id])=>id===path.split('/')[2])?.[0];
   const home='/'+role+'/dashboard';
   const [open,toggle]=useState(false);
+  const [ready,setReady]=useState(false);
+  useEffect(()=>setReady(true),[]);
   return <div className="workspace4" onKeyDown={e=>{if(e.key==='Escape')toggle(false)}}>
     <a className="skip-home" href="#workspace-content">{l('Aller au contenu','Skip to content','انتقل إلى المحتوى')}</a>
     <aside className="rail4">
       <Wordmark/>
-      <button className="toggle4" aria-controls="links4" aria-expanded={open} onClick={()=>toggle(!open)}>{open?<X/>:<Menu/>}{t.menu}</button>
+      <button className="toggle4" disabled={!ready} aria-controls="links4" aria-expanded={open} onClick={()=>toggle(!open)}>{open?<X/>:<Menu/>}{t.menu}</button>
       <nav id="links4" data-open={open} aria-label={t.menu}>
         {routes[role].map(([id,Icon])=>{
           const href='/'+role+'/'+id;
