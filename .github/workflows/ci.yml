@@ -28,7 +28,24 @@ jobs:
         working-directory: tools/db
         run: |
           cp -R ../../supabase/migrations supabase/migrations
-          ./node_modules/.bin/supabase start -x realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor >/dev/null 2>&1
+          log=$(mktemp)
+          trap 'rm -f "$log"' EXIT
+          for attempt in 1 2; do
+            if ./node_modules/.bin/supabase start -x realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor >"$log" 2>&1; then
+              exit 0
+            fi
+            reason=unknown
+            if grep -Eqi 'too many requests|rate limit|429' "$log"; then reason=registry-limit
+            elif grep -Eqi 'failed to pull|manifest unknown|download|dial tcp' "$log"; then reason=image-download
+            elif grep -Eqi 'unhealthy|health check' "$log"; then reason=health-check
+            elif grep -Eqi 'SQLSTATE|migration failed' "$log"; then reason=migration
+            fi
+            if [ "$attempt" = 2 ] || [ "$reason" = migration ]; then
+              echo "::error::Disposable Supabase startup failed ($reason)"
+              exit 1
+            fi
+            sleep 15
+          done
       - run: pwsh -NoProfile -File tools/db/test-local.ps1
         env:
           DARIYA_BROWSER_TESTS: '1'
