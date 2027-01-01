@@ -399,6 +399,8 @@ async function run(){
   await test('invitation',async()=>{
     const email=randomUUID()+'@example.com'
     const adminTab=await a.context().newPage()
+    let clientErrors=0
+    adminTab.on('pageerror',()=>clientErrors++)
     await visit(adminTab,'/admin/customers')
     const form=adminTab.locator('form:has([name=role])')
     await form.locator('[name=role]').selectOption('provider')
@@ -411,9 +413,13 @@ async function run(){
     const post=await response
     check(post.status()<400,'invitation response')
     check(await ok(db.from('user_invitations').select('id').eq('email',email).single()),'invitation write')
-    detail='invitation confirmation'
+    detail='invitation result'
+    check(post.status()===200,'response status '+post.status())
+    check((await post.text()).includes('inviteUrl'),'missing action result')
     const displayed=adminTab.locator('[role=status] [data-invitation-link]')
-    await displayed.waitFor()
+    try { await displayed.waitFor() } catch {
+      check(false,'confirmation absent, client errors '+clientErrors+', form '+await form.count()+', alerts '+await adminTab.locator('[role=alert]').count())
+    }
     const link=(await displayed.innerText()).match(/\/invite\?token=[a-f0-9]{64}/)?.[0]
     check(!!link,'invitation link')
     check(new URL(adminTab.url()).search==='' ,'invitation in admin URL')
