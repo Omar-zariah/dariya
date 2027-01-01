@@ -61,3 +61,9 @@ Local build and typecheck passed with Supabase disabled. Chrome checked overflow
 GitHub Actions exercises the illustrated floor plan and preparation checklist at 375 and 1440 px in French, English and Arabic. It checks room labels, keyboard selection, progress, reset and navigation to a blank quote message. The same run covers the seven-width public and four-role dashboard matrix, public quote submissions, account workflows and tenant isolation on disposable Supabase.
 
 The main repeat on 434cf2f reported an intermittent English admin breadcrumb timeout. The return link now uses document navigation. CI checks the outbound destination before following the breadcrumb, then verifies the dashboard URL, metrics and retained locale separately.
+
+## Local medina hero
+
+Local typecheck and Next build passed. Chrome checked seven widths in French, English and Arabic for overflow and reduced motion. Quote navigation, fee helper and return links passed at 375 and 1440 px with no axe A/AA violations in six samples. The single-visit link selected correctly. No authenticated tests or production submission for this local artwork change.
+Skyline-only revision: parsed the SVG and visually checked the updated local French hero at 375 and 1440 px in Chrome. No production changes.
+Rounded skyline and account frame: local typecheck and build passed. Chrome checked home, login, signup and both password pages at 375, 768, 1024 and 1440 in fr, en and ar. No horizontal overflow. Axe A/AA on phone and desktop found no violations after correcting hint contrast. Password toggles responded to Enter. No form submissions or live Supabase tests.

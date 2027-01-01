@@ -39,3 +39,9 @@ Use Alexandria for Arabic with natural spacing and upright headings. Use DM Sans
 ## Visit planning on the landing page
 
 The floating header uses a capsule on wide screens and a rounded two-row panel on narrow screens. The illustrative floor plan and labeled buttons select the same room and update a live description. The preparation checklist is optional and stays in component memory. It does not create an inspection or send personal information.
+
+## Medina hero
+
+The hero uses a static full-width original skyline from public/medina.svg. Keep the artwork decorative in behavior and provide its localized description. Fit the entire skyline on phones and keep the quote and services links above the illustration.
+Keep the green medina buildings on ivory with subtle gold details. Omit the illuminated line and streetlights.
+Use the shared account frame for login, signup and password recovery. Keep the full skyline within the rounded baseline. On mobile, place artwork after the form. The password toggle must remain keyboard accessible.

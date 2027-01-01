@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 -38 1440 320" fill="none" stroke="#c3a061" stroke-linejoin="round" stroke-linecap="round" stroke-width="2">
+  <defs>
+    <clipPath id="horizon"><rect x="0" y="-240" width="1440" height="240"/></clipPath>
+    <pattern id="tiles" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M7 0 14 7 7 14 0 7Z" stroke-width="1"/></pattern>
+    <g id="window">
+      <path d="M0 32V21Q-5 8 9 0Q23 8 18 21V32Z" fill="#112a22"/>
+      <path d="M-3 35H21M9 10V32" stroke-width="1.3"/>
+    </g>
+    <g id="three">
+      <use xlink:href="#window"/><use xlink:href="#window" x="33"/><use xlink:href="#window" x="66"/>
+    </g>
+    <g id="door">
+      <path d="M0 67V46C-10 33-4 9 22 0C48 9 54 33 44 46V67" fill="#10261e"/>
+      <path d="M6 67V44Q-5 21 22 7Q49 21 38 44V67M22 22V67" stroke-width="1.3"/>
+      <path d="M16 49v2m12-2v2" stroke-width="3"/>
+    </g>
+    <g id="palm" stroke-width="2.3">
+      <path d="M0 0Q14-66 4-128M7 0Q20-70 4-128" fill="#18372b"/>
+      <path d="M4-128Q-20-164-53-127Q-24-141 4-128Q-32-140-39-95Q-22-122 4-128Q-12-114-2-88Q-3-112 4-128Q38-120 44-92Q47-130 4-128Q29-147 60-124Q33-165 4-128Q10-157 34-171Q2-168 4-128Q-4-164-30-164Q-6-150 4-128Z" fill="#214232"/>
+    </g>
+    <g id="tower" fill="#1b382d">
+      <path d="M0 0V-174H58V0M-4-174V-182H62V-174ZM14-182V-208H44V-182M11-208H47L29-226Z"/>
+      <path d="M29-226V-249M4-163H54V-136H4Z" fill="url(#tiles)"/>
+      <circle cx="29" cy="-232" r="4"/><circle cx="29" cy="-242" r="2"/>
+      <use xlink:href="#window" x="20" y="-120"/>
+      <path d="M9-76H49V-18H9Z" fill="url(#tiles)" opacity=".55"/>
+    </g>
+    <g id="roof" fill="#1c392e">
+      <path d="M0 0V-109H126V0M-5-109L24-134H102L131-109ZM-5-104H131M15-46H111V-34H15Z"/>
+      <use xlink:href="#three" x="21" y="-90"/>
+      <path d="M15-46H111V-34H15Z" fill="url(#tiles)"/>
+    </g>
+    <g id="quarter" fill="#183428">
+      <path d="M0 0V-90H25V-122H80V-101H120V-150H165V-174H203V-130H256V-82H310V0"/>
+      <path d="M31-112H74M135-160H169M209-119H245M124-139H197M50-122v-10h18v10"/>
+      <use xlink:href="#three" x="131" y="-115"/><use xlink:href="#window" x="44" y="-90"/>
+    </g>
+
+    <path id="star" d="M0-7Q0 0 6 0Q0 0 0 7Q0 0-6 0Q0 0 0-7" fill="#c9a86a" stroke-width="1"/>
+  </defs>
+  <g opacity=".9">
+    <use xlink:href="#star" x="110" y="58"/><use xlink:href="#star" x="395" y="72"/>
+    <use xlink:href="#star" x="690" y="54"/><use xlink:href="#star" x="1015" y="87"/>
+    <use xlink:href="#star" x="1340" y="40"/>
+    <path d="M602 36a29 29 0 1 0 32 41a30 30 0 0 1-32-41" fill="#c9a86a" stroke="none"/>
+    <path d="M762 79q9-4 15 3q5-10 17-11M795 56q7-3 12 3q5-8 12-9"/>
+  </g>
+  <g opacity=".16" transform="translate(0 240)" clip-path="url(#horizon)">
+    <use xlink:href="#quarter" x="22" y="28"/><use xlink:href="#quarter" x="194" y="18"/>
+    <use xlink:href="#quarter" x="440" y="54"/><use xlink:href="#quarter" x="694" y="12"/>
+    <use xlink:href="#quarter" x="940" y="26"/><use xlink:href="#quarter" x="1120" y="15"/>
+  </g>
+  <g transform="translate(0 240)" fill="#173329">
+    <use xlink:href="#roof" x="19"/><use xlink:href="#palm" x="179"/>
+    <path d="M0 0V-50Q0-64 14-64H44V0"/>
+    <path d="M92 0V-64H253V0M243 0V-143H390V0M238-143H395V-150H238ZM266-150V-166H363V-150"/>
+    <use xlink:href="#three" x="274" y="-126"/><use xlink:href="#door" x="294" y="-67"/>
+    <use xlink:href="#roof" x="390"/>
+    <path d="M494 0V-55H627V0M578-55V-82H638V0"/>
+    <use xlink:href="#tower" transform="translate(654) scale(.8)"/>
+    <path d="M604 0V-51H721V0M706 0V-78H827V0M717-78C717-110 744-113 766-134C788-113 816-110 816-78ZM766-134V-148M702-77H831V-70H702Z"/>
+    <use xlink:href="#door" transform="translate(746 -60.3) scale(.9)"/>
+    <use xlink:href="#palm" transform="translate(851) scale(.79)"/>
+    <path d="M825 0V-42H955V0M913 0V-114H1036V0M908-114H1041V-124H908Z"/>
+    <use xlink:href="#three" x="932" y="-99"/>
+    <use xlink:href="#tower" transform="translate(1060) scale(.94)"/>
+    <path d="M1002 0V-52H1167V0M1142 0V-92H1258V0"/>
+    <use xlink:href="#roof" x="1257"/><use xlink:href="#palm" transform="translate(1395) scale(.7)"/>
+    <path d="M1362 0V-49H1426Q1440-49 1440-35V0"/>
+  </g>
+</svg>

@@ -1,14 +1,14 @@
 import { requestPasswordReset } from '@/actions/auth';
 import { Card, Field } from '@/components/ui';
-import { Locales, Wordmark } from '@/components/identity';
+import { AccountFrame } from '@/components/account-frame';
 import { language } from '@/lib/i18n-server';
 import { copy } from '@/lib/copy';
 
 export default async function Password({searchParams}:{searchParams:Promise<{error?:string;notice?:string}>}){
   const lang=await language(), l=copy(lang);
   const params=await searchParams;
-  return <main className="auth-page">
-    <div className="auth-brand-wrap"><Locales lang={lang} path="/forgot-password"/><Wordmark/></div>
+  return <AccountFrame lang={lang} path="/forgot-password">
+
     <div className="auth-shell"><Card>
       <h1 className="heading">{l('Mot de passe oublié','Reset password','استعادة كلمة المرور')}</h1>
       {params.error&&<p role="alert">{l('Vérifiez vos informations et réessayez.','Check your details and try again.','راجع بياناتك وحاول مجدداً.')}</p>}
@@ -18,5 +18,5 @@ export default async function Password({searchParams}:{searchParams:Promise<{err
         <button className="auth-submit-btn">{l('Envoyer le lien','Send reset link','إرسال رابط الاستعادة')}</button>
       </form>
     </Card></div>
-  </main>
+  </AccountFrame>
 }

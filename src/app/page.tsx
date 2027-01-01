@@ -1,7 +1,6 @@
 import { QuoteMessage } from '@/components/quote-message';
 import { RoomGuide, VisitChecklist } from '@/components/visit-guide';
 import Link from 'next/link';
-import Image from 'next/image';
 import { ArrowRight, ArrowDown, ShieldCheck, LockKeyhole, MapPin, ClipboardCheck, Wrench, KeyRound, FolderOpen, Plus } from 'lucide-react';
 import { language } from '@/lib/i18n-server';
 import { money } from '@/lib/i18n';
@@ -9,7 +8,6 @@ import { copy, labels } from '@/lib/copy';
 import { configured, supabaseServer } from '@/lib/supabase/server';
 import { submitContactInquiry } from '@/actions/admin-users';
 import { Locales, Wordmark } from '@/components/identity';
-import terrace from '../../public/tanger.webp';
 
 async function pricing() {
   if (!configured()) return null;
@@ -79,7 +77,7 @@ export default async function Home({searchParams}:{searchParams:Promise<{contact
             <a href="#services">{l('Découvrir les services','Explore services','اكتشف الخدمات')}<ArrowDown size={16}/></a></div>
           <div className="signup-note"><ShieldCheck size={18}/>{l('Sans compte, sans paiement et sans engagement.','No account, payment or commitment required.','دون حساب أو دفع أو التزام.')}</div>
         </div>
-        <Image src={terrace} alt={l('Illustration d’une terrasse sur la baie de Tanger','Illustrated terrace overlooking Tangier Bay','رسم لشرفة تطل على خليج طنجة')} priority sizes="(max-width: 800px) 100vw, (max-width: 1340px) 47vw, 590px"/>
+        <div className="medina" role="img" aria-label={l('Façades de Tanger et porte en arc','Tangier façades with an arched doorway','واجهات منازل طنجة وباب مقوّس')}/>
       </section>
       <section className="trust-line wrap4" aria-label={l('Le suivi de votre logement','How you stay informed','كيف تتابع عقارك')}>
         <div><ClipboardCheck/><div><h2>{l('Après la visite','After a visit','بعد المعاينة')}</h2><p>{l('Consultez le rapport et les photos disponibles.','Review the report and available photos.','راجع التقرير والصور المتاحة.')}</p></div></div>

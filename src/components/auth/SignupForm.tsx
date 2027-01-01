@@ -1,11 +1,11 @@
 'use client';
 import { copy } from '@/lib/copy';
 import type { Lang } from '@/lib/i18n';
-import { Locales, Wordmark } from '@/components/identity';
+
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Mail, Lock, Eye, EyeOff, User, Phone, Globe, Languages, UserPlus, ArrowRight, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, User, Phone, Globe, Languages, UserPlus, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { signup } from '@/actions/auth';
 
 interface SignupFormProps {
@@ -40,21 +40,14 @@ export function SignupForm({ lang,error, notice, configured }: SignupFormProps) 
 
   return (
     <div className="auth-container">
-      {/* Brand Header */}
-      <div className="auth-brand-wrap">
-        <Locales lang={lang} path="/signup"/>
-        <Wordmark/>
-        <span className="auth-brand-badge">{l("Espace Propriétaire • Tanger","Owner portal • Tangier","فضاء المالك • طنجة")}</span>
-      </div>
 
-      {/* Main Glass Card */}
       <div className="auth-glass-card" style={{ maxWidth: 520 }}>
         {/* Auth Mode Tabs */}
         <div className="auth-tabs">
           <Link href="/login" className="auth-tab">
             <span>{l("Connexion","Sign in","الدخول")}</span>
           </Link>
-          <div className="auth-tab active">
+          <div className="auth-tab active" aria-current="page">
             <span>{l("Créer un compte","Sign up","التسجيل")}</span>
           </div>
         </div>
@@ -226,7 +219,7 @@ export function SignupForm({ lang,error, notice, configured }: SignupFormProps) 
                   onClick={() => setShowPassword(!showPassword)}
                   className="auth-password-toggle"
                   aria-label={showPassword ? l('Masquer','Hide password','إخفاء كلمة المرور') : l('Afficher','Show password','إظهار كلمة المرور')}
-                  tabIndex={-1}
+
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -274,24 +267,7 @@ export function SignupForm({ lang,error, notice, configured }: SignupFormProps) 
         </div>
       </div>
 
-      {/* Trust & Privacy */}
-      <div className="auth-trust-strip">
-        <div className="auth-trust-item">
-          <ShieldCheck size={14} className="auth-trust-icon" />
-          <span>{l("Données isolées par propriétaire","Separate data for each owner","بيانات منفصلة لكل مالك")}</span>
-        </div>
-        <div className="auth-trust-item">
-          <span className="auth-trust-dot" />
-          <span>{l("Vérification d'identité sécurisée","Identity verification","التحقق من الهوية")}</span>
-        </div>
-      </div>
 
-      {/* Return home */}
-      <div className="auth-back-link-wrap">
-        <Link href="/" className="auth-back-link">
-          {l("← Retour à l'accueil DARIYA","← Back to DARIYA","العودة إلى داريا →")}
-        </Link>
-      </div>
     </div>
   );
 }

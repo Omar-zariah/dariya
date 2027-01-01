@@ -15,7 +15,6 @@ html[lang=ar] body{--display:'Alexandria Variable',sans-serif;font-family:var(--
 .coast a:hover:not(.ink-button),.locales a:hover,.panels4 a:hover{color:var(--bronze)}
 .enter{padding:10px 18px;border:1px solid;border-radius:40px}
 .opening,.split4{display:grid;grid-template-columns:1fr 47%;align-items:center;gap:5%;padding-block:clamp(40px,5vw,80px)}
-.opening img{width:100%;height:clamp(480px,45vw,630px);object-fit:cover;border-radius:var(--frame)}
 .kicker{font-size:12px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--bronze)}
 .opening h1,.section4 h2,.intro4 h1,.panels4 h2{font:460 clamp(48px,5.55vw,80px)/1.1 var(--display);letter-spacing:-.045em;margin:30px 0 20px;color:inherit;text-wrap:balance}
 .opening em{display:block;color:var(--bronze)}
@@ -102,7 +101,6 @@ html[lang=ar] body{--display:'Alexandria Variable',sans-serif;font-family:var(--
 }
 @media(max-width:800px){
  .opening,.split4{grid-template-columns:minmax(0,1fr);gap:24px}
- .opening img{height:auto;max-height:580px}
  .opening h1{font-size:clamp(40px,10vw,66px);margin:22px 0 14px}
  .coast-actions{margin-top:22px;gap:16px}
  .section4 h2{margin-bottom:14px}
@@ -198,7 +196,6 @@ html[lang=ar] body{--display:'Alexandria Variable',sans-serif;font-family:var(--
 .locales [aria-current]{background:var(--ink);color:var(--paper)}
 .coast .locales [aria-current]:hover,.desk4 .locales [aria-current]:hover{color:white}
 .opening .kicker::after,.contact4 .kicker::after,.intro4 .kicker::after{content:"";width:48px;height:2px;background:var(--gold)}
-.opening img{box-shadow:0 20px 50px #1f3a2e12;outline:1px solid var(--gold);outline-offset:5px}
 .coast-actions{margin-block:36px 22px}
 .coast .ink-button:hover,.workspace4 .ink-button:hover{background:var(--gold);color:var(--ink)}
 .coast summary{padding-block:26px}
@@ -229,7 +226,6 @@ html[lang=ar] body{--display:'Alexandria Variable',sans-serif;font-family:var(--
  .opening h1{margin-block:24px 20px}
  .coast-actions{margin-block:26px 18px}
  .coast-actions a{min-height:44px}
- .opening img{outline-offset:4px}
  .guide-grid summary{padding:18px}
  .contact4 form{gap:20px}
  .metrics4 a{gap:12px}
@@ -349,7 +345,6 @@ input:is([type=checkbox],[type=radio]){accent-color:var(--ink)}
 .coast p{text-wrap:pretty}
 .coast .opening p{max-width:43ch;line-height:1.75}
 .coast .opening em{font-weight:420}
-.coast .opening img{object-position:center 55%;box-shadow:0 20px 46px #1f3a2e16}
 .coast .opening .kicker{display:inline-flex;gap:8px;letter-spacing:.08em;background:#e5e9dd;color:var(--ink);border-radius:24px;padding:9px 15px}
 .coast .opening .kicker::after{display:none}
 .locales{padding:3px;background:#eae5da;border-radius:22px}
@@ -388,7 +383,6 @@ html[lang=ar] .coast :is(input,textarea,select){line-height:1.9}
 @media(max-width:640px){
  .coast-nav .locales a{min-width:30px;padding:9px 5px}
  .coast-nav .enter{font-size:12px;padding:8px 11px}
- .coast .opening img{height:clamp(310px,95vw,480px)}
  .coast .opening .kicker{font-size:12px}
  .coast .opening h1{margin-top:20px}
  .coast .trust-line{gap:22px}
@@ -455,3 +449,82 @@ html[lang=ar] .coast .opening h1{letter-spacing:normal}
  .room-options button{font-size:13px;padding:8px 12px}
  .floor-plan button{min-width:34px;min-height:34px}
 }
+
+/* Tangier façades on ivory */
+.coast .opening{
+ display:block;width:min(92%,1240px);margin:0 auto 38px;
+ text-align:center;padding:clamp(54px,6vw,90px) 0 0
+}
+.opening>div:first-child{max-width:980px;margin:auto}
+.coast .opening .kicker{background:transparent;color:var(--bronze);padding:0}
+.coast .opening h1{font-size:clamp(44px,5vw,76px);margin:20px auto;line-height:1.13}
+.coast .opening p{margin:auto;max-width:58ch;line-height:1.7}
+.coast .opening .coast-actions{justify-content:center;margin:28px auto 16px}
+.coast .opening .signup-note{justify-content:center;margin:0 auto}
+.medina{width:100%;margin:12px auto 0;aspect-ratio:1440/320;background:url('/medina.svg') center bottom/contain no-repeat;pointer-events:none}
+@media(max-width:640px){
+ .coast .opening{margin-bottom:24px;padding-top:42px}
+ .coast .opening h1{font-size:clamp(36px,8vw,48px);margin:16px auto}
+ .coast .opening p{font-size:15px}
+ .coast .opening .coast-actions{margin:22px auto 8px;gap:4px;max-width:320px}
+ .coast .opening .signup-note{max-width:31ch;font-size:12px;gap:7px}
+ .medina{aspect-ratio:2.1;background-size:cover}
+}
+
+/* The skyline ends at its baseline, including on narrow screens. */
+.coast .medina,.account-art .medina{
+ aspect-ratio:1440/278;background-size:100% auto;background-position:center top;
+ border-end-start-radius:clamp(20px,3vw,46px);border-end-end-radius:clamp(20px,3vw,46px)
+}
+.account-page.auth-page{min-height:100dvh;padding:22px 5% 42px;justify-content:flex-start}
+.account-page>header{width:min(100%,1240px);border:1px solid var(--line);border-radius:44px;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fffcf6;padding:14px 26px}
+.account-page .locales{margin:0}
+.account-layout{width:min(100%,1120px);display:grid;grid-template-columns:1fr minmax(0,490px);align-items:center;gap:7%;margin:auto;padding-block:46px 12px}
+.account-art{position:sticky;top:12vh;min-width:0}
+.account-art p{font:500 clamp(42px,4.4vw,68px)/1.13 var(--display);letter-spacing:-.045em;text-wrap:balance;margin:20px 0 36px}
+.account-art em{display:block;color:var(--bronze)}
+.account-art .medina{border-radius:0 0 18px 18px}
+.account-page :is(.auth-container,.auth-shell){max-width:none;width:100%}
+.account-page :is(.auth-card,.auth-glass-card,.card){width:100%;padding:clamp(22px,3vw,38px);border-radius:30px;background:#fffefa;box-shadow:0 18px 60px #1f3a2e0c;border:1px solid var(--line)}
+.account-page .auth-card-body{padding:0}
+.account-page .auth-tabs{padding:5px;border:0;border-radius:30px;background:#f1ede4;margin-bottom:26px}
+.account-page .auth-tab{min-height:44px;border-radius:26px;color:#42574b;font-size:14px}
+.account-page .auth-tab.active{background:var(--ink);color:var(--paper);cursor:default}
+.account-page :is(.auth-title,.heading){font:500 clamp(28px,2.5vw,36px)/1.24 var(--display);letter-spacing:-.035em;margin-bottom:12px;text-wrap:balance}
+.account-page .auth-subtitle{font-size:15px;margin-bottom:24px}
+.account-page .auth-form{gap:20px}
+.account-page .auth-label-row{gap:8px;flex-wrap:wrap}
+.account-page .auth-label,.account-page .auth-forgot-link{font-size:14px}
+.account-page :is(.auth-input,.auth-select){min-height:50px;font-size:16px}
+.account-page :is(.auth-input-icon,.auth-password-toggle){color:#506556}
+.account-page .auth-password-toggle{width:40px;height:40px}
+.account-page .auth-submit-btn{border-radius:32px}
+.account-page :is(.auth-switch-link,.auth-forgot-link,.account-back){color:var(--bronze);font-weight:700}
+.account-page a:hover:not(.wordmark,.locales a){text-decoration:underline;text-underline-offset:4px}
+.account-page :focus-visible{outline:3px solid var(--bronze);outline-offset:3px}
+.account-note,.account-back{display:flex;align-items:center;gap:8px;justify-content:center;font-size:13px;line-height:1.6}
+.account-note{color:#465d50;margin-top:22px}
+.account-note svg{flex:none}
+.account-back{width:fit-content;margin:8px auto 0;min-height:44px}
+[dir=rtl] .account-back svg{transform:scaleX(-1)}
+[dir=rtl] .account-art p,[dir=rtl] .account-page :is(.auth-title,.heading){letter-spacing:normal;line-height:1.55}
+[dir=rtl] .account-art em{font-style:normal}
+@media(max-width:900px){
+ .account-page.auth-page{padding:16px 4% 24px}
+ .account-layout{display:flex;flex-direction:column-reverse;width:min(100%,510px);gap:28px;padding-block:30px 0}
+ .account-content,.account-art{width:100%;position:static}
+ .account-art :is(.kicker,p){display:none}
+ .account-art .medina{margin:0}
+ .account-page>header{padding:10px 16px}
+}
+@media(max-width:640px){
+ .coast .medina{aspect-ratio:1440/278;background-size:100% auto;margin-top:26px;border-radius:0 0 14px 14px}
+ .account-page :is(.auth-card,.auth-glass-card,.card){border-radius:24px;padding:20px}
+ .account-page .auth-tab{font-size:13px;padding-inline:6px}
+ .account-page .auth-label,.account-page .auth-forgot-link{font-size:13px}
+}
+.account-page .checklist-item{font-size:13px;color:#465d50}
+.account-page .checklist-item.valid{color:var(--ink)}
+.account-page input::placeholder{color:#596c61;opacity:1}
+.account-page .auth-submit-btn svg:last-child{margin-inline-start:0}
+.account-page .auth-card-head{text-align:center}

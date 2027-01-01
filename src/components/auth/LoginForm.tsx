@@ -1,7 +1,7 @@
 'use client';
 import { copy } from '@/lib/copy';
 import type { Lang } from '@/lib/i18n';
-import { Locales, Wordmark } from '@/components/identity';
+
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -11,8 +11,6 @@ import {
   Lock,
   Eye,
   EyeOff,
-  LogIn,
-  ShieldCheck,
   ArrowRight,
   CheckCircle2,
 } from 'lucide-react';
@@ -33,19 +31,13 @@ export function LoginForm({ lang,error, notice, configured }: LoginFormProps) {
 
   return (
     <div className="auth-shell">
-      {/* Brand Header */}
-      <div className="auth-brand-wrap"><Locales lang={lang} path="/login"/>
-        <Wordmark/>
-        <p className="auth-brand-sub">{l("Votre patrimoine à Tanger, géré en toute confiance","Care for your property in Tangier","العناية بعقارك في طنجة")}</p>
-      </div>
 
-      {/* Main Card */}
       <div className="auth-card">
-        <div className="auth-card-accent" />
+        <div className="auth-tabs"><span className="auth-tab active" aria-current="page">{l("Connexion","Sign in","الدخول")}</span><Link href="/signup" className="auth-tab">{l("Créer un compte","Sign up","التسجيل")}</Link></div>
 
         <div className="auth-card-inner">
           <div className="auth-card-head">
-            <span className="auth-eyebrow">{l("ACCÈS SÉCURISÉ","SECURE ACCESS","دخول آمن")}</span>
+
             <h1 className="auth-title">{l("Connexion à votre espace","Sign in to your account","الدخول إلى حسابك")}</h1>
             <p className="auth-subtitle">
               {l("Accédez à vos biens, inspections, devis et comptes rendus en toute sécurité.","Access your properties, inspections, quotes and reports.","تابع عقاراتك والمعاينات وعروض الأسعار والتقارير.")}
@@ -143,7 +135,7 @@ export function LoginForm({ lang,error, notice, configured }: LoginFormProps) {
                   onClick={() => setShowPassword(!showPassword)}
                   className="auth-password-toggle"
                   aria-label={showPassword ? l('Masquer','Hide password','إخفاء كلمة المرور') : l('Afficher','Show password','إظهار كلمة المرور')}
-                  tabIndex={-1}
+
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -163,9 +155,8 @@ export function LoginForm({ lang,error, notice, configured }: LoginFormProps) {
                 </>
               ) : (
                 <>
-                  <LogIn size={17} />
                   <span>{l("Se connecter à mon espace","Sign in","تسجيل الدخول")}</span>
-                  <ArrowRight size={15} style={{ marginInlineStart: 'auto' }} />
+                  <ArrowRight size={17} />
                 </>
               )}
             </button>
@@ -183,28 +174,7 @@ export function LoginForm({ lang,error, notice, configured }: LoginFormProps) {
         </div>
       </div>
 
-      {/* Trust & Security Guarantee */}
-      <div className="auth-trust-strip">
-        <div className="auth-trust-item">
-          <ShieldCheck size={14} className="auth-trust-icon" />
-          <span>{l('Accès par compte','Account-based access','وصول حسب الحساب')}</span>
-        </div>
-        <div className="auth-trust-item">
-          <span className="auth-trust-dot" />
-          <span>{l("Authentification Supabase Auth","Supabase Auth","المصادقة عبر Supabase")}</span>
-        </div>
-        <div className="auth-trust-item">
-          <span className="auth-trust-dot" />
-          <span>{l("Tanger, Maroc","Tangier, Morocco","طنجة، المغرب")}</span>
-        </div>
-      </div>
 
-      {/* Return home */}
-      <div className="auth-back-link-wrap">
-        <Link href="/" className="auth-back-link">
-          {l("← Retour à l'accueil DARIYA","← Back to DARIYA","العودة إلى داريا →")}
-        </Link>
-      </div>
     </div>
   );
 }
