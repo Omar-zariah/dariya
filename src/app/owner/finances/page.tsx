@@ -1,4 +1,6 @@
-import { currentUser } from '@/lib/auth';
+import { ledgerSum } from '@/lib/ledger';
+import { reportRows } from '@/lib/report-pages';
+import { requireRole } from '@/lib/auth';
 import { language } from '@/lib/i18n-server';
 import { money, dateText } from '@/lib/i18n';
 import { Card, Alert, Empty, Field, Status } from '@/components/ui';
@@ -6,20 +8,24 @@ import { TrendingUp, TrendingDown, Wallet, Download, CreditCard, PlusCircle, Che
 import { recordManualPayment } from '@/actions/data';
 
 export default async function OwnerFinances({ searchParams }: { searchParams: Promise<{ error?: string; notice?: string }> }) {
-  const { db, user } = await currentUser();
+  const { db, user } = await requireRole(['owner']);
   const lang = await language();
   const params = await searchParams;
 
-  const [{ data: properties }, { data: payments }, { data: expenses }, { data: manualPayments }, { data: utilityBills }] = await Promise.all([
+  const results = await Promise.all([
     db.from('properties').select('id,name').order('name'),
-    db.from('rent_payments').select('id,property_id,amount,received_on,reference').order('received_on', { ascending: false }),
-    db.from('expenses').select('id,property_id,amount,category,incurred_on,note').order('incurred_on', { ascending: false }),
+    reportRows((from,to)=>db.from('rent_payments').select('id,property_id,amount,received_on,reference',{count:'exact'}).order('received_on',{ascending:false}).order('id').range(from,to)),
+    reportRows((from,to)=>db.from('expenses').select('id,property_id,amount,category,incurred_on,note',{count:'exact'}).order('incurred_on',{ascending:false}).order('id').range(from,to)),
     db.from('manual_payments').select('id, amount, method, status, payment_type, reference_code, notes, created_at, property_id').eq('owner_id', user.id).order('created_at', { ascending: false }),
     db.from('utility_bills').select('id, property_id, period_month, category, amount, reference, note, created_at').order('created_at', { ascending: false }),
   ]);
+  if(results.some(result=>result && 'error' in result && result.error)){
+    return <p role="alert">{lang==='ar'?'تعذر تحميل البيانات المالية. أعد المحاولة.':lang==='en'?'Financial records unavailable. Please retry.':'Données financières indisponibles. Veuillez réessayer.'}</p>;
+  }
+  const [{ data: properties }, payments, expenses, { data: manualPayments }, { data: utilityBills }] = results;
 
-  const totalIncome = (payments || []).reduce((s, p) => s + Number(p.amount), 0);
-  const totalExpense = (expenses || []).reduce((s, e) => s + Number(e.amount), 0);
+  const totalIncome = ledgerSum(payments);
+  const totalExpense = ledgerSum(expenses);
   const net = totalIncome - totalExpense;
   const propName = (id: string) => (properties || []).find(p => p.id === id)?.name || '—';
 

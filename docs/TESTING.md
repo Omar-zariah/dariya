@@ -76,3 +76,10 @@ Local typecheck, unit suite and disposable PostgreSQL role checks passed. Migrat
 
 ### Platform controls (014)
 Passed npm run typecheck, build (53 pages), test:unit (7 tests), test:schema (14 migrations), test:structure and test:postgres. The rollback-only PostgreSQL suite checks inherited operations, regular admin denial, plan updates, cancellation, staff promotion and suspension, protected superadmins, change history, quote fee cap and payment refund threshold. Workflow syntax checked with node --check. Browser assertions cover the six dashboard tabs in three languages, admin navigation and pricing persistence. These browser checks and real Supabase integration remain unexecuted because the isolated local stack on port 54321 is offline. No production testing or migration performed.
+
+### System review following 27eb8dc
+- DARIYA CI run 53214521404 passed verify and isolated-supabase on 27eb8dc. Browser tests were enabled. The disposable suite includes login, five-role routing, tenant isolation, manual payments, invitations, quotes and recovery. No live credentials used in CI.
+- Live read-only checks on dariya-phi.vercel.app returned 200 for landing and login, private 307 redirects for five signed-out dashboard requests, and 401 for finance. DARIYA Supabase HEAD requests returned 200 for expected columns on platform_rules, platform_history, profiles, subscriptions, manual_payments and subscription_plans. This does not verify installed function bodies or policy equivalence.
+- Root, tools/db and tools/visual npm audits returned zero advisories. Local unit suite passed 11 tests including multi-page reads, incomplete response rejection and Moroccan year boundary. PostgreSQL policy assertions, schema checks and structure checks passed.
+- New financial reporting changes require fresh isolated CI before release. Browser assertions now include the superadmin CSV and no-store responses. Production writes, email delivery and real money movement were not tested.
+Local follow-up passed 12 unit tests including centime arithmetic and rejection of malformed amounts. Finance pages report query failures instead of presenting empty records.

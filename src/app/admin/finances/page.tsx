@@ -1,4 +1,5 @@
-import { currentUser } from '@/lib/auth';
+import { ledgerTotals } from '@/lib/ledger';
+import { requireRole } from '@/lib/auth';
 import { language } from '@/lib/i18n-server';
 import { money, dateText } from '@/lib/i18n';
 import { Card, Alert, Empty, Field, Status } from '@/components/ui';
@@ -6,11 +7,12 @@ import { setSubscription, addTenant, addContract, recordRent, createExpense, ver
 import { Wallet, FileText, Users, TrendingUp, TrendingDown, Plus, CreditCard, CheckCircle2, XCircle, Zap, ShieldAlert } from 'lucide-react';
 
 export default async function AdminFinances({ searchParams }: { searchParams: Promise<{ error?: string; notice?: string }> }) {
-  const { db } = await currentUser();
+  const { db } = await requireRole(['admin']);
   const lang = await language();
   const params = await searchParams;
 
-  const [{ data: payments }, { data: expenses }, { data: properties }, { data: owners }, { data: plans }, { data: tenants }, { data: manualPayments }, { data: utilityBills }] = await Promise.all([
+  const results = await Promise.all([
+    ledgerTotals(db).catch(()=>null),
     db.from('rent_payments').select('id,property_id,amount,received_on,reference').order('received_on', { ascending: false }).limit(30),
     db.from('expenses').select('id,property_id,amount,category,incurred_on,note').order('incurred_on', { ascending: false }).limit(30),
     db.from('properties').select('id,name,owner_id'),
@@ -20,11 +22,15 @@ export default async function AdminFinances({ searchParams }: { searchParams: Pr
     db.from('manual_payments').select('id, amount, method, status, payment_type, reference_code, notes, created_at, owner_id, property_id, subscription_id').order('created_at', { ascending: false }),
     db.from('utility_bills').select('id, property_id, period_month, category, amount, reference, note, created_at').order('created_at', { ascending: false }).limit(30),
   ]);
+  if(results.some(result=>result && 'error' in result && result.error)){
+    return <p role="alert">{lang==='ar'?'تعذر تحميل البيانات المالية. أعد المحاولة.':lang==='en'?'Financial records unavailable. Please retry.':'Données financières indisponibles. Veuillez réessayer.'}</p>;
+  }
+  const [totals,{ data: payments }, { data: expenses }, { data: properties }, { data: owners }, { data: plans }, { data: tenants }, { data: manualPayments }, { data: utilityBills }] = results;
 
   const propName = (id: string) => (properties || []).find(p => p.id === id)?.name || '—';
   const ownerName = (id: string) => (owners || []).find(o => o.id === id)?.full_name || id;
-  const totalIncome = (payments || []).reduce((s, p) => s + Number(p.amount), 0);
-  const totalExpense = (expenses || []).reduce((s, e) => s + Number(e.amount), 0);
+  const totalIncome=totals?.income??0;
+  const totalExpense=totals?.expenses??0;
   const net = totalIncome - totalExpense;
 
   const pendingPayments = (manualPayments || []).filter(p => p.status === 'pending');
@@ -43,7 +49,7 @@ export default async function AdminFinances({ searchParams }: { searchParams: Pr
       <Alert searchParams={params} />
 
       {/* Summary KPI */}
-      <div className="gridcards panel">
+      {!totals ? <p role="alert">{lang==='ar'?'المجاميع غير متاحة':lang==='en'?'Totals unavailable':'Totaux indisponibles'}</p> : <div className="gridcards panel">
         <Card>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#10B981', marginBottom: 12 }}>
             <TrendingUp size={15} /><span className="muted small" style={{ fontWeight: 700 }}>LOYERS TOTAUX ENCAISSÉS</span>
@@ -62,7 +68,7 @@ export default async function AdminFinances({ searchParams }: { searchParams: Pr
           </div>
           <div className="stats-number" style={{ color: net >= 0 ? '#10B981' : '#EF4444' }}>{money(net, lang)}</div>
         </Card>
-      </div>
+      </div>}
 
       {/* Pending Manual Payments Reconciliation Queue */}
       {pendingPayments.length > 0 && (

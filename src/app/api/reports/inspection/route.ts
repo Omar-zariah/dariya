@@ -4,26 +4,26 @@ import { escapeHtml, isTrustedStorageUrl } from '@/lib/security';
 
 export async function GET(request: NextRequest) {
   if (!configured()) {
-    return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
+    return NextResponse.json({ error: 'Database unavailable' }, { status: 503, headers: { 'Cache-Control': 'private, no-store' } });
   }
 
   const { searchParams } = new URL(request.url);
   const inspectionId = searchParams.get('id');
 
   if (!inspectionId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(inspectionId)) {
-    return NextResponse.json({ error: 'Invalid inspection ID' }, { status: 400 });
+    return NextResponse.json({ error: 'Invalid inspection ID' }, { status: 400, headers: { 'Cache-Control': 'private, no-store' } });
   }
 
   const db = await supabaseServer();
   const { data: { user } } = await db.auth.getUser();
   if (!user) {
-    return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+    return NextResponse.json({ error: 'Authentication required' }, { status: 401, headers: { 'Cache-Control': 'private, no-store' } });
   }
 
   // 1. Fetch user profile to verify role
   const { data: profile } = await db.from('profiles').select('id, role, full_name, is_suspended').eq('id', user.id).maybeSingle();
   if (!profile || profile.is_suspended !== false) {
-    return NextResponse.json({ error: 'Profile not found' }, { status: 403 });
+    return NextResponse.json({ error: 'Profile not found' }, { status: 403, headers: { 'Cache-Control': 'private, no-store' } });
   }
 
   // 2. Fetch inspection record with property
@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
     .maybeSingle();
 
   if (insErr || !inspection) {
-    return NextResponse.json({ error: 'Inspection not found or access denied' }, { status: 404 });
+    return NextResponse.json({ error: 'Inspection not found or access denied' }, { status: 404, headers: { 'Cache-Control': 'private, no-store' } });
   }
 
   const property: any = Array.isArray(inspection.properties) ? inspection.properties[0] : inspection.properties;
@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
   const isAdmin = ['admin','superadmin'].includes(profile.role);
 
   if (!isOwner && !isAgent && !isAdmin) {
-    return NextResponse.json({ error: 'Access denied' }, { status: 403 });
+    return NextResponse.json({ error: 'Access denied' }, { status: 403, headers: { 'Cache-Control': 'private, no-store' } });
   }
 
   // 4. Fetch inspector and owner names

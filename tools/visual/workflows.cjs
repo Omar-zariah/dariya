@@ -371,11 +371,12 @@ async function run(){
     const date='2026-02-01'
     await submit(a,finance,':has([name=reference]):has([name=date])',{property_id,date,amount:'1000',reference:'fixture-rent'})
     await submit(a,finance,':has([name=note]):has([name=date])',{property_id,date,amount:'10',note:'fixture-expense'})
-    for(const actor of [o,b,a,p,g]){
+    for(const actor of [o,b,a,p,g,pages.superadmin]){
       const res=await actor.request.get('/api/reports/finance')
+      check(res.headers()['cache-control']?.includes('no-store'),'ledger caching')
       check(res.status()===([g,p].includes(actor)?403:200),'export status')
       const csv=await res.text()
-      for(const marker of ['fixture-rent','fixture-expense'])check(csv.includes(marker)===[o,a].includes(actor),'ledger scope')
+      for(const marker of ['fixture-rent','fixture-expense'])check(csv.includes(marker)===[o,a,pages.superadmin].includes(actor),'ledger scope')
     }
   })
   await test('utilities and subscription',async()=>{
