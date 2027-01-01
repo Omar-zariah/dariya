@@ -1,4 +1,5 @@
 import { ReactNode, CSSProperties } from 'react';
+import { CircleAlert, CircleCheck, Inbox } from 'lucide-react';
 
 export function Card({
   children,
@@ -19,7 +20,7 @@ export function Field({
 }){
   return (
     <label className="field">
-      {label}
+      <span>{label}{required&&<span className="required-mark" aria-hidden="true"> *</span>}</span>
       {children ? (
         <select name={name} required={required}>{children}</select>
       ) : (
@@ -32,8 +33,8 @@ export function Field({
 export function Alert({searchParams}:{searchParams?:{error?:string;notice?:string}}){
   return (
     <>
-      {searchParams?.error && <div className="notice error" role="alert">{searchParams.error}</div>}
-      {searchParams?.notice && <div className="notice" role="status">{searchParams.notice}</div>}
+      {searchParams?.error && <div className="notice error" role="alert"><CircleAlert size={20}/>{searchParams.error}</div>}
+      {searchParams?.notice && <div className="notice" role="status"><CircleCheck size={20}/>{searchParams.notice}</div>}
     </>
   );
 }
@@ -95,6 +96,7 @@ export function Empty({
 }) {
   return (
     <div className="empty" style={{ textAlign: 'center', padding: '32px 16px' }}>
+      <Inbox size={24} aria-hidden="true"/>
       <p style={{ margin: 0, color: 'var(--muted)', fontSize: 14 }}>{message}</p>
       {actionHref && actionLabel && (
         <div style={{ marginTop: 12 }}>

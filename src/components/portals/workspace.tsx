@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { LayoutDashboard, Building2, Wrench, ClipboardCheck, Key, Wallet, FolderLock, Bell, MessageCircle, UserRound, Users, UserCheck, MessageSquare, Settings, Calendar, CheckSquare, FileText, CheckCircle2, LogOut, Menu, X } from 'lucide-react';
 import { Locales, Wordmark } from '../identity';
-import { labels } from '@/lib/copy';
+import { copy, labels } from '@/lib/copy';
 import type { Lang } from '@/lib/i18n';
 import { logout } from '@/actions/auth';
 
@@ -17,8 +17,12 @@ const routes={
 
 export function Workspace({children,role,lang,name}:{children:React.ReactNode;role:keyof typeof routes;lang:Lang;name?:string|null}){
   const path=usePathname(), t=labels(lang);
+  const l=copy(lang);
+  const section=routes[role].find(([id])=>id===path.split('/')[2])?.[0];
+  const home='/'+role+'/dashboard';
   const [open,toggle]=useState(false);
   return <div className="workspace4" onKeyDown={e=>{if(e.key==='Escape')toggle(false)}}>
+    <a className="skip-home" href="#workspace-content">{l('Aller au contenu','Skip to content','انتقل إلى المحتوى')}</a>
     <aside className="rail4">
       <Wordmark/>
       <button className="toggle4" aria-controls="links4" aria-expanded={open} onClick={()=>toggle(!open)}>{open?<X/>:<Menu/>}{t.menu}</button>
@@ -30,9 +34,22 @@ export function Workspace({children,role,lang,name}:{children:React.ReactNode;ro
         <form action={logout}><button><LogOut size={18}/>{t.signout}</button></form>
       </nav>
     </aside>
-    <main className="main desk4">
-      <header><div><bdi>{name||'DARIYA'}</bdi><small>{t[role]}</small></div><Locales path={path} lang={lang}/></header>
+    <main className="main desk4" id="workspace-content" tabIndex={-1}>
+      <header>
+        <Link className="profile-link" href={'/'+role+'/settings'} aria-label={t.settings}>
+          <span aria-hidden="true">{Array.from(name?.trim()||'D')[0].toLocaleUpperCase(lang)}</span>
+          <div><bdi>{name||'DARIYA'}</bdi><small>{t[role]}</small></div>
+        </Link>
+        <Locales path={path} lang={lang}/>
+      </header>
+      {section&&section!=='dashboard'&&<div className="trail"><Link href={home}><LayoutDashboard size={16}/>{t.dashboard}</Link><span aria-hidden="true">/</span>{t[section]}</div>}
       {children}
     </main>
+    <nav className="quick-nav" aria-label={l('Raccourcis','Shortcuts','اختصارات')}>
+      {routes[role].slice(0,3).map(([id,Icon])=>
+        <Link key={id} href={'/'+role+'/'+id} aria-current={section===id?'page':undefined} onClick={()=>toggle(false)}>
+          <Icon size={20}/>{t[id]}
+        </Link>)}
+    </nav>
   </div>
 }

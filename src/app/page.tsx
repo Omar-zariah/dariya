@@ -57,14 +57,15 @@ export default async function Home({searchParams}:{searchParams:Promise<{contact
     [l('Comment suivre une visite ?','How do I follow a visit?','كيف أتابع المعاينة؟'),l('Consultez la date prévue dans la rubrique Visites. Le rapport y sera disponible une fois la visite finalisée.','Open Inspections to check the scheduled date. The report appears there once the visit is finalized.','افتح قسم المعاينات للاطلاع على الموعد. سيظهر التقرير هناك بعد إتمام المعاينة.')],
     [l('La création du compte est-elle payante ?','Is there a signup fee?','هل توجد رسوم لإنشاء الحساب؟'),l('Créer un compte ne déclenche aucun paiement. Contactez-nous pour confirmer le périmètre et le tarif de votre formule.','Creating an account does not charge you. Contact us to confirm plan coverage and pricing.','لن تدفع شيئاً عند إنشاء الحساب. تواصل معنا لتأكيد الخدمات المشمولة والسعر.')]
   ];
-  return <div className="coast">
+  return <div className="coast" id="top">
+    <a className="skip-home" href="#home-content">{l('Aller au contenu','Skip to content','انتقل إلى المحتوى')}</a>
     <header className="coast-nav wrap4">
       <Wordmark/>
-      <nav>{nav.map(([id,title])=><a key={id} href={'#'+id}>{title}</a>)}</nav>
+      <nav>{nav.map(([id,title])=><a key={id} href={'#'+id}>{id==='how'?l('Étapes','Steps','الخطوات'):id==='faq'?l('FAQ','FAQ','الأسئلة'):title}</a>)}</nav>
       <Locales lang={lang}/>
       <Link href="/login" className="enter">{login}<ArrowRight size={16}/></Link>
     </header>
-    <main>
+    <main id="home-content" tabIndex={-1}>
       <section className="opening wrap4">
         <div>
           <div className="kicker"><MapPin size={16}/>{city} · {l('Maroc','Morocco','المغرب')}</div>
@@ -97,7 +98,9 @@ export default async function Home({searchParams}:{searchParams:Promise<{contact
           const plan=plans?.find(p=>p.id===id);
           if(plans && !plan)return null;
           const price=plan?.monthly_mad!=null?money(plan.monthly_mad,lang):plan?.percent_of_collected_rent!=null?plan.percent_of_collected_rent+'%':null;
+          const PlanIcon=[KeyRound,ClipboardCheck,FolderOpen][i];
           return <article key={id}>
+            <PlanIcon size={26} strokeWidth={1.6} aria-hidden="true"/>
             <h3>{[l('Essentiel','Essential','الأساسية'),l('Suivi régulier','Regular care','المتابعة'),l('Gestion complète','Full management','الإدارة الكاملة')][i]}</h3>
             <p>{description}</p><strong>{price||l('Sur demande','On request','عند الطلب')}</strong>
             {price&&<small>{plan?.monthly_mad!=null?l('par mois','per month','شهرياً'):l('des loyers encaissés','of rent collected','من الإيجار المحصّل')}</small>}
@@ -130,6 +133,8 @@ export default async function Home({searchParams}:{searchParams:Promise<{contact
         </form>
       </div></section>
     </main>
-    <footer className="wrap4"><Wordmark/><Link href="/login">{login}</Link><Link href="/signup">{signup}</Link><Link href="/forgot-password">{l('Mot de passe oublié','Forgot password','نسيت كلمة المرور')}</Link></footer>
+    <footer className="wrap4"><Wordmark/><Link href="/login">{login}</Link><Link href="/signup">{signup}</Link><Link href="/forgot-password">{l('Mot de passe oublié','Forgot password','نسيت كلمة المرور')}</Link>
+      <a className="back-home" href="#top">{l('Haut de page','Back to top','أعلى الصفحة')}<ArrowDown size={16}/></a>
+    </footer>
   </div>
 }

@@ -1,10 +1,10 @@
 # Proposed V1 design rules
-The current globals.css uses forest #0D5C4A, paper #F7F9F7 and orange #D97746. Portal accents already differ. Confirm the brand direction before changing screens. These recommendations follow AGENTS.md.
+Use forest for navigation, headings and primary controls. Reserve gold for accents and active states. Use bronze for small accent text on ivory. These recommendations follow AGENTS.md.
 
 |Token group|Recommendation|
 |---|---|
-|Color|Ink #142B3B on ivory #F7F5EF. White surface. Navy primary button with white label. Terracotta #C87955 and sage #82958A for accents. Check each text pairing. Pair status colors with words and icons.|
-|Type|DM Sans and Noto Sans Arabic served locally after license review. Body 16/24, label 14/20, section 24/32, page 32/40, hero 36–56 fluid. Allow extra Arabic line height.|
+|Color|Forest #1F3A2E on warm ivory #F4EFE6. Gold #C9A86A on forest. Bronze #79591F on light surfaces. Check each text pairing. Pair status colors with words and icons.|
+|Type|Manrope, Newsreader and Noto Sans Arabic served locally. Body 16/24, label 14/20, section 24/32, page 32/40, hero 36–56 fluid. Allow extra Arabic line height.|
 |Space|4, 8, 12, 16, 24, 32, 48, 64 px. Align form labels and errors with fields.|
 |Grid|Single column below 640, two at 768, 12 tracks from 1024, max 1200 at 1280+. Gutters 16/24/32. Use minmax(0,1fr), wrap long French strings and isolate table scrolling.|
 |Surface|8 px controls, 12 px cards, 16 px dialogs. Thin neutral border, shadow 0 4px 16px navy at 8% only for raised surfaces.|
@@ -19,3 +19,11 @@ Validate AA contrast, 200% zoom, keyboard order and all seven widths. Record cha
 Visitors can expand one service at a time with the keyboard or pointer. The visit link opens the inquiry form with One-time Inspection selected. It does not book an inspection. Confirm availability separately. Keep personal documents and access codes out of inquiries.
 
 Owners see quotes before scheduled visits. Administrators see submitted requests before pending property reviews and support. Agents can open the first scheduled inspection. Providers see active jobs before pending quotes. These shortcuts navigate only. Existing role checks and approval workflows still apply.
+
+## Navigation and spacing
+
+On tall desktop screens keep the navigation visible and offset section anchors below it. On phones let the header scroll away to preserve reading space. Keep the footer return link and keyboard skip link available in all three languages. Use native scrolling and respect reduced motion.
+
+## Portal navigation
+
+Each mobile role has a bottom navigation bar for its first three destinations. The full menu stays available for less frequent tasks. Hide the shortcuts while editing fields and when the full menu opens. A breadcrumb returns to the dashboard. The profile link opens settings. Use a visible required marker, labeled inputs and text with status icons.

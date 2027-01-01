@@ -29,3 +29,11 @@ Add CI lint, browser assertions and an isolated database job. Exercise confirmat
 Typecheck and Next build passed with loopback Supabase overrides. Home first load measured 112 kB. Chrome exercised four disclosures at 375, 430, 768, 801, 1024 and 1440 px in fr, ar and en. All 72 interactions showed one open disclosure and no horizontal page overflow. The visit link selected One-time Inspection in all three languages. Axe WCAG 2 A/AA and 2.1 A/AA scans at 375 px reported no violations with the visit panel open. No inquiry was submitted.
 
 The [dashboard CI runs](https://github.com/Omar-zariah/dariya/actions/workflows/ci.yml?query=branch%3Acodex%2Fdashboard-checks) are the signed-in evidence for this change. Require both jobs green for the exact release commit. The isolated browser suite checks dashboard metrics in three languages, opens the administrator property queue, provider quotations, owner maintenance and agent inspection shortcuts, and checks that the second owner cannot see quotes belonging to the first owner.
+
+## Forest palette and navigation
+
+Local typecheck and Next build passed with database access disabled. Chrome checked the public landing page at 375, 390, 430, 768, 1024, 1440 and 1920 px across French, English and Arabic. All 21 combinations passed horizontal overflow and reduced-motion checks. At 375 and 1440 px the services and return links worked and axe reported no WCAG A/AA violations in all three languages. Reviewed the French mobile navigation after shortening labels. Signed-in dashboard visual checks and Supabase isolation were not rerun for this local theme change.
+
+## Forest portal release
+
+The [dashboard workflow](https://github.com/Omar-zariah/dariya/actions/workflows/ci.yml?query=branch%3Acodex%2Fdashboard-checks) now checks the mobile navigation for every role in French, Arabic and English at 375 px. It verifies the active overview, follows the second destination and returns using the breadcrumb before testing the full menu. Require both the verification and disposable Supabase jobs to pass on the same commit before promotion. No production fixtures.
