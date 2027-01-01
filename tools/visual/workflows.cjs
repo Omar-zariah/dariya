@@ -398,11 +398,26 @@ async function run(){
   })
   await test('invitation',async()=>{
     const email=randomUUID()+'@example.com'
-    await submit(a,'/admin/customers',':has([name=role])',{role:'provider',email,business_name:'Invitation Fixture',specialty:'Test'},'create invitation')
-    detail='invitation redirect'
-    await a.waitForURL(u=>u.pathname==='/admin/customers'&&u.searchParams.has('notice'),{timeout:20000})
-    const link=new URL(a.url()).searchParams.get('notice').match(/\/invite\?token=[a-f0-9]{64}/)?.[0]
+    const adminTab=await a.context().newPage()
+    await visit(adminTab,'/admin/customers')
+    const form=adminTab.locator('form:has([name=role])')
+    await form.locator('[name=role]').selectOption('provider')
+    await form.locator('[name=email]').fill(email)
+    await form.locator('[name=business_name]').fill('Invitation Fixture')
+    await form.locator('[name=specialty]').fill('Test')
+    detail='create invitation'
+    const response=adminTab.waitForResponse(r=>r.request().method()==='POST'&&r.url().startsWith(base+'/admin/customers'))
+    await form.locator('button[type=submit]').click()
+    const post=await response
+    check(post.status()<400,'invitation response')
+    check(await ok(db.from('user_invitations').select('id').eq('email',email).single()),'invitation write')
+    detail='invitation confirmation'
+    await adminTab.locator('.notice[role=status]').waitFor()
+    await adminTab.waitForURL(u=>u.pathname==='/admin/customers'&&u.searchParams.has('notice'))
+    const link=new URL(adminTab.url()).searchParams.get('notice').match(/\/invite\?token=[a-f0-9]{64}/)?.[0]
     check(!!link,'invitation link')
+    check((await adminTab.locator('.notice[role=status]').innerText()).includes(link),'visible link')
+    await adminTab.close()
     const invited=await pageFor()
     await submit(invited,link,':has([name=token])',{full_name:'Invited Fixture',password},'activate')
     check(new URL(invited.url()).pathname==='/provider/dashboard','landing')
