@@ -1,9 +1,9 @@
 import { language } from '@/lib/i18n-server';
 import { copy } from '@/lib/copy';
-import '@fontsource-variable/manrope';
-import '@fontsource-variable/newsreader/wght.css';
-import '@fontsource-variable/newsreader/wght-italic.css';
-import '@fontsource-variable/noto-sans-arabic';
+import '@fontsource-variable/dm-sans';
+import '@fontsource-variable/lora/wght.css';
+import '@fontsource-variable/lora/wght-italic.css';
+import '@fontsource-variable/alexandria';
 import './globals.css';
 import './phase4.css';
 

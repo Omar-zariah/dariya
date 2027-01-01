@@ -49,3 +49,13 @@ The [isolated browser job](https://github.com/Omar-zariah/dariya/actions/workflo
 The quote release also exercises administrator invitations. The administrator receives a one-time link in the form result without a query string on the account management page. The browser test requires a persisted invitation, visible link, successful activation, consumed invitation and unverified provider profile. Never print the link.
 
 The first main repeat on f6e5f70 timed out in owner and administrator responsive navigation. Cleanup had overwritten the step label. The updated browser checks wait for the menu to become interactive, preserve the original step label, and verify both opening and closing in all locales.
+
+## Typography and rounded landing UI
+
+Local typecheck and Next build passed with Supabase disabled. Landing route first load was 114 kB. In Chrome, French, Arabic and English passed overflow and reduced-motion checks across 375, 390, 430, 768, 1024, 1440 and 1920 px. At 375 and 1440 px, confirmed the expected font families, quote anchor, editable helper, duplicate prevention and return link. Axe reported no A/AA violations in these six samples. Single-visit selection passed in all three languages. Live submission and signed-in regression tests remain pending.
+
+## Rounded navigation and visit planner
+
+Local build and typecheck passed with Supabase disabled. Chrome checked overflow and reduced motion in three languages across seven widths. At 375 and 1440 px, verified Lora and DM Sans for French and English, Alexandria for Arabic, all four floor plan buttons, checklist toggling and the quote helper. Axe reported no A/AA violations in six samples. The single visit link selected the correct service. No live submission or authenticated tests were run in this pass.
+
+GitHub Actions exercises the illustrated floor plan and preparation checklist at 375 and 1440 px in French, English and Arabic. It checks room labels, keyboard selection, progress, reset and navigation to a blank quote message. The same run covers the seven-width public and four-role dashboard matrix, public quote submissions, account workflows and tenant isolation on disposable Supabase.

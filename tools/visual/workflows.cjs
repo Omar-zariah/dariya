@@ -136,6 +136,33 @@ async function run(){
           detail=lang+' '+width
           await page.setViewportSize({width,height:900})
           check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow')
+          if(role==='public'&&(width===375||width===1440)){
+            detail=lang+' '+width+' visit planner'
+            await page.locator('.quote-message button:enabled').waitFor({state:'attached',timeout})
+            check(await page.locator('.coast-nav').evaluate(e=>parseFloat(getComputedStyle(e).borderTopLeftRadius)>0),'header corners')
+            const rooms=page.locator('.floor-plan button')
+            const options=page.locator('.room-options button')
+            for(const i of [1,2,3,0]){
+              await rooms.nth(i).click()
+              check(await options.nth(i).getAttribute('aria-pressed')==='true','room selection')
+              check(await page.locator('.room-tip strong').innerText()===await rooms.nth(i).getAttribute('aria-label'),'room description')
+            }
+            await options.nth(1).press('Enter')
+            check(await rooms.nth(1).getAttribute('aria-pressed')==='true','keyboard selection')
+            detail=lang+' '+width+' preparation checklist'
+            const labels=page.locator('.check-paper label')
+            const progress=page.locator('.check-paper progress')
+            for(const [step,i] of [0,1,2,3,3,2,1,0].entries()){
+              await labels.nth(i).click()
+              const expected=step<4?step+1:7-step
+              check(await progress.evaluate(e=>e.value)===expected,'progress mismatch')
+              check(await page.locator('.check-paper input:checked').count()===expected,'checkbox count')
+            }
+            check(await progress.evaluate(e=>e.value===0&&e.max===4),'checklist reset')
+            await page.locator('.check-paper a').click()
+            await page.waitForURL('**/#contact')
+            check(await page.locator('#quote-message').inputValue()==='','checklist changed quote')
+          }
           if(width===375&&role!=='public'){
             const shortcuts=page.locator('.quick-nav a')
             check(await shortcuts.count()===3&&await shortcuts.first().isVisible(),'mobile shortcuts')

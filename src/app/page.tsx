@@ -1,4 +1,5 @@
 import { QuoteMessage } from '@/components/quote-message';
+import { RoomGuide, VisitChecklist } from '@/components/visit-guide';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, ArrowDown, ShieldCheck, LockKeyhole, MapPin, ClipboardCheck, Wrench, KeyRound, FolderOpen, Plus } from 'lucide-react';
@@ -97,6 +98,7 @@ export default async function Home({searchParams}:{searchParams:Promise<{contact
             </div>
           </details>)}</div>
       </div></section>
+      <RoomGuide lang={lang}/>
       <section className="wrap4 section4 split4" id="how"><div><h2>{l('Prêt à nous confier votre logement ?','Ready to get started?','هل أنت مستعد للبدء؟')}</h2><Link className="ink-button account-start" href="/signup">{signup}<ArrowRight size={18}/></Link></div>
         <ol>{steps.map((step,i)=><li key={step}><span dir="ltr">0{i+1}</span>{step}</li>)}</ol>
       </section>
@@ -119,6 +121,7 @@ export default async function Home({searchParams}:{searchParams:Promise<{contact
           <p>{l('Précisez le quartier et la période souhaitée pour demander un tarif ponctuel.','Tell us the neighborhood and preferred dates to ask for a one-time price.','اذكر الحي والموعد المناسب لطلب سعر معاينة واحدة.')}</p></div>
           <a href="/?service=One-time%20Inspection#contact">{l('Demander le tarif','Ask for a price','استفسر عن السعر')}<ArrowRight size={18}/></a></div>
       </section>
+      <VisitChecklist lang={lang}/>
       <section className="wrap4 section4 split4" id="faq"><h2>{l('Questions fréquentes','Common questions','الأسئلة الشائعة')}</h2>
         <div>{faq.map(([q,a])=><details key={q}><summary>{q}<Plus size={20}/></summary><p>{a}</p></details>)}</div>
       </section>

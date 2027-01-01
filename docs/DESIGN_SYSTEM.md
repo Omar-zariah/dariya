@@ -4,7 +4,7 @@ Use forest for navigation, headings and primary controls. Reserve gold for accen
 |Token group|Recommendation|
 |---|---|
 |Color|Forest #1F3A2E on warm ivory #F4EFE6. Gold #C9A86A on forest. Bronze #79591F on light surfaces. Check each text pairing. Pair status colors with words and icons.|
-|Type|Manrope, Newsreader and Noto Sans Arabic served locally. Body 16/24, label 14/20, section 24/32, page 32/40, hero 36–56 fluid. Allow extra Arabic line height.|
+|Type|DM Sans, Lora and Alexandria served locally. Body 16/24, label 14/20, section 24/32, page 32/40, hero 36–56 fluid. Allow extra Arabic line height.|
 |Space|4, 8, 12, 16, 24, 32, 48, 64 px. Align form labels and errors with fields.|
 |Grid|Single column below 640, two at 768, 12 tracks from 1024, max 1200 at 1280+. Gutters 16/24/32. Use minmax(0,1fr), wrap long French strings and isolate table scrolling.|
 |Surface|8 px controls, 12 px cards, 16 px dialogs. Thin neutral border, shadow 0 4px 16px navy at 8% only for raised surfaces.|
@@ -31,3 +31,11 @@ Each mobile role has a bottom navigation bar for its first three destinations. T
 ## Quote-first landing page
 
 Visitors can ask for advice without signing up or choose a specific plan or a one-time visit. The optional fee question appends editable text to the draft. It requests cost details and alternatives without promising a discount. The form creates an inquiry only. Registration remains available under the onboarding steps.
+
+## Type and interaction details
+
+Use Alexandria for Arabic with natural spacing and upright headings. Use DM Sans for Latin copy and Lora for display text. Use the frame, panel and control radius variables for nested surfaces. Preserve visible focus rings and respect reduced motion. Enable the optional quote helper only after hydration.
+
+## Visit planning on the landing page
+
+The floating header uses a capsule on wide screens and a rounded two-row panel on narrow screens. The illustrative floor plan and labeled buttons select the same room and update a live description. The preparation checklist is optional and stays in component memory. It does not create an inspection or send personal information.
