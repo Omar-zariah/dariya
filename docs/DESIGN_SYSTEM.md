@@ -45,3 +45,6 @@ The floating header uses a capsule on wide screens and a rounded two-row panel o
 The hero uses a static full-width original skyline from public/medina.svg. Keep the artwork decorative in behavior and provide its localized description. Fit the entire skyline on phones and keep the quote and services links above the illustration.
 Keep the green medina buildings on ivory with subtle gold details. Omit the illuminated line and streetlights.
 Use the shared account frame for login, signup and password recovery. Keep the full skyline within the rounded baseline. On mobile, place artwork after the form. The password toggle must remain keyboard accessible.
+
+### Responsive navigation and forms
+Keep sign-in visible alongside the wordmark. At 900px and below use the section menu. At 640px and below move language selection inside it. Preserve logical alignment in RTL, keyboard dismissal and scrollable landscape navigation. Stack the quote form below its introduction through tablet widths.

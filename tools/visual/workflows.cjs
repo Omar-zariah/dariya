@@ -131,7 +131,7 @@ async function run(){
         await page.evaluate(()=>document.fonts.ready)
         check(await page.locator('html').getAttribute('lang')===lang,'language')
         check(await page.locator('html').getAttribute('dir')===(lang==='ar'?'rtl':'ltr'),'direction')
-        check(await page.locator('.locales [aria-current]').getAttribute('lang')===lang,'selection')
+        check(await page.locator('.locales [aria-current]:visible').getAttribute('lang')===lang,'selection')
         for(const width of [375,390,430,768,1024,1440,1920]){
           detail=lang+' '+width
           await page.setViewportSize({width,height:900})
@@ -139,6 +139,14 @@ async function run(){
           if(role==='public'&&(width===375||width===1440)){
             detail=lang+' '+width+' visit planner'
             await page.locator('.quote-message button:enabled').waitFor({state:'attached',timeout})
+            if(width===375){
+              const menu=page.locator('.phone-menu')
+              await menu.locator('summary').click()
+              check(await menu.locator('[aria-current]:visible').getAttribute('lang')===lang,'mobile language')
+              await menu.locator('a[href="#rooms"]').click()
+              await page.waitForURL('**/#rooms')
+              check(!await menu.locator('nav').isVisible(),'menu did not close')
+            }
             check(await page.locator('.coast-nav').evaluate(e=>parseFloat(getComputedStyle(e).borderTopLeftRadius)>0),'header corners')
             const rooms=page.locator('.floor-plan button')
             const options=page.locator('.room-options button')

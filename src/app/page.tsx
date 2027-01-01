@@ -1,4 +1,5 @@
 import { QuoteMessage } from '@/components/quote-message';
+import { MobileNav } from '@/components/mobile-nav';
 import { RoomGuide, VisitChecklist } from '@/components/visit-guide';
 import Link from 'next/link';
 import { ArrowRight, ArrowDown, ShieldCheck, LockKeyhole, MapPin, ClipboardCheck, Wrench, KeyRound, FolderOpen, Plus } from 'lucide-react';
@@ -66,6 +67,7 @@ export default async function Home({searchParams}:{searchParams:Promise<{contact
       <nav>{nav.map(([id,title])=><a key={id} href={'#'+id}>{id==='how'?l('Étapes','Steps','الخطوات'):id==='faq'?l('FAQ','FAQ','الأسئلة'):title}</a>)}</nav>
       <Locales lang={lang}/>
       <Link href="/login" className="enter">{login}<ArrowRight size={16}/></Link>
+      <MobileNav lang={lang} links={nav}/>
     </header>
     <main id="home-content" tabIndex={-1}>
       <section className="opening wrap4">
