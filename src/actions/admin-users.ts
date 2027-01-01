@@ -188,7 +188,9 @@ export async function submitContactInquiry(fd: FormData) {
     phone: get(fd, 'phone'),
     city: get(fd, 'city') || 'Tangier',
     service_interest: get(fd, 'service_interest'),
-    message: get(fd, 'message'),
+    // Multipart forms encode textarea line breaks as CRLF. Count and store
+    // the same characters the visitor edited in the browser.
+    message: get(fd, 'message').replace(/\r\n?/g, '\n'),
     consent_accepted: get(fd, 'consent_accepted'),
   });
 
