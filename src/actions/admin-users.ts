@@ -139,26 +139,16 @@ export async function acceptInvitation(fd: FormData) {
 export async function toggleUserSuspension(fd: FormData) {
   const { db, profile } = await requireRole(['admin']);
   const targetUserId = get(fd, 'user_id');
+  if (!['true','false'].includes(get(fd, 'suspend'))) fail('/admin/customers','Action invalide');
   const suspend = get(fd, 'suspend') === 'true';
   const reason = get(fd, 'reason');
 
   if (!uid.safeParse(targetUserId).success) fail('/admin/customers', 'Identifiant utilisateur invalide.');
   if (targetUserId === profile.id) fail('/admin/customers', 'Vous ne pouvez pas suspendre votre propre compte.');
 
-  const admin = supabaseAdmin();
-  const client = admin || db;
-
-  const { error } = await client
-    .from('profiles')
-    .update({
-      is_suspended: suspend,
-      suspended_at: suspend ? new Date().toISOString() : null,
-      suspension_reason: suspend ? (reason || 'Suspendu par un administrateur') : null,
-    })
-    .eq('id', targetUserId)
-    .neq('role', 'superadmin')
-    .select('id')
-    .single();
+  const { error } = await db.rpc('set_account_suspension', {
+    account: targetUserId, suspended: suspend, reason: reason || null,
+  });
 
   if (error) fail('/admin/customers', error.message);
 

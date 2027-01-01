@@ -94,7 +94,7 @@ export async function currentUser() {
 
 export async function requireRole(roles: Role[]) {
   const ctx = await currentUser();
-  if (!roles.includes(ctx.profile.role)) {
+  if (!roles.includes(ctx.profile.role) && !(ctx.profile.role === "superadmin" && roles.includes("admin"))) {
     redirect(roleHome(ctx.profile.role) + '?error=' + encodeURIComponent('Accès non autorisé à cette section.'));
   }
   return ctx;

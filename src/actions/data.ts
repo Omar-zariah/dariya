@@ -18,7 +18,7 @@ function fail(where: string, error: string): never {
 /** 1. PROPERTIES */
 export async function addProperty(fd: FormData) {
   const { db, user, profile } = await currentUser();
-  if (profile.role !== 'owner' && profile.role !== 'admin') {
+  if (profile.role !== 'owner' && !['admin','superadmin'].includes(profile.role)) {
     fail('/owner/properties', 'Non autorisé');
   }
 
@@ -132,7 +132,7 @@ export async function updatePropertyDetails(fd: FormData) {
 
   const { data: prop } = await db.from('properties').select('owner_id').eq('id', id).maybeSingle();
   if (!prop) fail('/owner/properties', 'Bien introuvable');
-  if (profile.role !== 'admin' && prop.owner_id !== user.id) {
+  if (!['admin','superadmin'].includes(profile.role) && prop.owner_id !== user.id) {
     fail('/owner/properties', 'Non autorisé à modifier ce bien');
   }
 
@@ -141,7 +141,7 @@ export async function updatePropertyDetails(fd: FormData) {
   const co_owner_names = get(fd, 'co_owner_names');
   const representative_contact = get(fd, 'representative_contact');
   const access_authorization_notes = get(fd, 'access_authorization_notes');
-  const dest = profile.role === 'admin' ? '/admin/properties' : `/owner/properties/${id}`;
+  const dest = ['admin','superadmin'].includes(profile.role) ? '/admin/properties' : `/owner/properties/${id}`;
 
   if (!Number.isFinite(emergency_limit_mad) || emergency_limit_mad < 0 || emergency_limit_mad > 50000) {
     fail(dest, 'Plafond d\'urgence invalide (0 à 50 000 MAD).');
@@ -157,7 +157,7 @@ export async function updatePropertyDetails(fd: FormData) {
   });
   if (error) fail(dest, error.message);
 
-  if (profile.role === 'admin') {
+  if (['admin','superadmin'].includes(profile.role)) {
     const name = get(fd, 'name');
     const property_type = get(fd, 'property_type');
     const city = get(fd, 'city');
@@ -240,7 +240,7 @@ export async function createMaintenance(fd: FormData) {
     Object.fromEntries(['property_id', 'title', 'description', 'category', 'priority'].map(x => [x, get(fd, x)]))
   );
 
-  const fallback = profile.role === 'admin' ? '/admin/maintenance' : '/owner/maintenance';
+  const fallback = ['admin','superadmin'].includes(profile.role) ? '/admin/maintenance' : '/owner/maintenance';
   if (!v.success) fail(fallback, 'Veuillez compléter tous les détails de la demande');
 
   const requestId = crypto.randomUUID();
@@ -318,7 +318,7 @@ export async function createMaintenanceFromInspection(fd: FormData) {
 /** 3. QUOTATIONS */
 export async function createQuote(fd: FormData) {
   const { db, user, profile } = await currentUser();
-  if (!['admin', 'provider'].includes(profile.role)) fail('/login', 'Non autorisé');
+  if (!['admin','superadmin', 'provider'].includes(profile.role)) fail('/login', 'Non autorisé');
 
   const request_id = get(fd, 'request_id');
   const scope = get(fd, 'scope');
@@ -471,7 +471,7 @@ export async function advanceRequest(fd: FormData) {
   const request_id = get(fd, 'request_id');
   const next_status = get(fd, 'next_status');
 
-  const dest = profile.role === 'provider' ? '/provider/jobs' : profile.role === 'admin' ? '/admin/maintenance' : '/owner/maintenance';
+  const dest = profile.role === 'provider' ? '/provider/jobs' : ['admin','superadmin'].includes(profile.role) ? '/admin/maintenance' : '/owner/maintenance';
   if (!uid.safeParse(request_id).success) fail(dest, 'Demande invalide');
 
   const { error } = await db.rpc('advance_maintenance', { rid: request_id, next_state: next_status });
@@ -644,7 +644,7 @@ export async function scheduleInspection(fd: FormData) {
 
 export async function addInspectionCheck(fd: FormData) {
   const { db, profile } = await currentUser();
-  if (!['admin', 'agent'].includes(profile.role)) fail('/login', 'Non autorisé');
+  if (!['admin','superadmin', 'agent'].includes(profile.role)) fail('/login', 'Non autorisé');
 
   const iid = get(fd, 'inspection_id');
   const fallback = profile.role === 'agent' ? `/agent/inspections?selected=${iid}` : '/admin/inspections';
@@ -665,7 +665,7 @@ export async function addInspectionCheck(fd: FormData) {
 
 export async function uploadInspectionMedia(fd: FormData) {
   const { db, profile } = await currentUser();
-  if (!['admin', 'agent'].includes(profile.role)) fail('/login', 'Non autorisé');
+  if (!['admin','superadmin', 'agent'].includes(profile.role)) fail('/login', 'Non autorisé');
 
   const iid = get(fd, 'inspection_id');
   const file = fd.get('file');
@@ -704,7 +704,7 @@ export async function uploadInspectionMedia(fd: FormData) {
 
 export async function finishInspection(fd: FormData) {
   const { db, profile } = await currentUser();
-  if (!['admin', 'agent'].includes(profile.role)) fail('/login', 'Non autorisé');
+  if (!['admin','superadmin', 'agent'].includes(profile.role)) fail('/login', 'Non autorisé');
 
   const iid = get(fd, 'inspection_id');
   const findings = get(fd, 'findings');
@@ -849,11 +849,11 @@ export async function deleteDocument(fd: FormData) {
   if (!doc) fail('/owner/documents', 'Document introuvable');
 
   const prop: any = Array.isArray(doc.properties) ? doc.properties[0] : doc.properties;
-  if (profile.role !== 'admin' && prop?.owner_id !== user.id) {
+  if (!['admin','superadmin'].includes(profile.role) && prop?.owner_id !== user.id) {
     fail('/owner/documents', 'Non autorisé à supprimer ce document');
   }
 
-  if (profile.role !== 'admin' && doc.is_title_deed && doc.verification_status === 'verified') {
+  if (!['admin','superadmin'].includes(profile.role) && doc.is_title_deed && doc.verification_status === 'verified') {
     fail('/owner/documents', 'Un titre de propriété vérifié ne peut pas être supprimé directement. Contactez l\'administration.');
   }
 
@@ -1118,20 +1118,8 @@ export async function addContract(fd: FormData) {
 }
 
 export async function setPlanPrice(fd: FormData) {
-  const { db } = await requireRole(['admin']);
-  const id = get(fd, 'plan_id');
-  const amount = Number(get(fd, 'price'));
-
-  if (!['basic', 'care', 'full'].includes(id) || !Number.isFinite(amount) || amount <= 0 || amount > 10000) {
-    fail('/admin/finances', 'Tarif invalide');
-  }
-
-  const data = id === 'full' ? { percent_of_collected_rent: amount } : { monthly_mad: amount };
-  const { error } = await db.from('subscription_plans').update(data).eq('id', id);
-  if (error) fail('/admin/finances', error.message);
-
-  revalidatePath('/admin/finances');
-  redirect('/admin/finances?notice=Tarif%20mis%20à%20jour');
+  await requireRole(['superadmin']);
+  redirect('/superadmin/dashboard?tab=pricing');
 }
 
 export async function setSubscription(fd: FormData) {
@@ -1243,7 +1231,7 @@ export async function cancelInspection(fd: FormData) {
   const iid = get(fd, 'inspection_id');
   const reason = get(fd, 'reason') || 'Non précisé';
 
-  const fallback = profile.role === 'admin' ? '/admin/inspections' : '/owner/inspections';
+  const fallback = ['admin','superadmin'].includes(profile.role) ? '/admin/inspections' : '/owner/inspections';
   if (!uid.safeParse(iid).success) fail(fallback, 'Inspection invalide');
 
   const { error } = await db.from('inspections').update({

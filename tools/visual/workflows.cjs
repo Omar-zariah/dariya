@@ -121,11 +121,21 @@ async function run(){
       check(await visit(page,'/api/locale?lang='+lang+'&next='+path)===path,'overview destination')
       check(await page.locator('tbody tr').count()===5,'role breakdown')
       check(await page.locator('html').getAttribute('lang')===lang,'overview language')
-      for(const width of [375,1440]){
+      for(const tab of ['home','staff','pricing','subscriptions','payments','history']){
+        check(await visit(page,path+'?tab='+tab)===path,'governance tab')
+        await page.locator('main article h2').first().waitFor({timeout:10000})
+        for(const width of [375,1440]){
         await page.setViewportSize({width,height:850})
         await page.evaluate(()=>document.fonts.ready)
         check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overview overflow')
+        }
       }
+    }
+  })
+  await test('operations inheritance',async()=>{
+    for(const section of ['dashboard','customers','finances','maintenance','providers','inspections','support','properties']){
+      const path='/admin/'+section
+      check(await visit(pages.superadmin,path)===path,'operations access')
     }
   })
   const {owner:o,admin:a,agent:g,provider:p,other:b}=pages
@@ -242,7 +252,7 @@ async function run(){
     }
   })
   for(const role of portals)await test(role+' redirects',async()=>{
-    for(const other of portals.filter(r=>r!==role)){
+    for(const other of portals.filter(r=>r!==role && !(role==='superadmin' && r==='admin'))){
       detail='cross-role '+other
       const res=await pages[role].request.get('/'+other+'/dashboard',{maxRedirects:0})
       check([307,308].includes(res.status()),'redirect status '+res.status())
@@ -500,7 +510,7 @@ async function run(){
     check((await row('service_providers',{profile_id:invite.accepted_by})).verified===false,'unverified provider')
   })
   await test('plan pricing',async()=>{
-    await submit(a,finance,':has([name=plan_id][value=basic])',{price:'105'})
+    await submit(pages.superadmin,'/superadmin/dashboard?tab=pricing',':has([name=target][value=basic])',{price:'105',confirm:true})
     check(Number((await row('subscription_plans',{id:'basic'})).monthly_mad)===105,'plan price')
   })
   await test('inspection cancellation',async()=>{

@@ -4,7 +4,7 @@ export async function GET(){
  if(!configured())return NextResponse.json({error:'Database unavailable'}, {status:503});
  const db=await supabaseServer();const {data:{user}}=await db.auth.getUser();if(!user)return NextResponse.json({error:'Authentication required'},{status:401});
  const {data:profile}=await db.from('profiles').select('role,is_suspended').eq('id',user.id).maybeSingle();
- if(profile?.is_suspended!==false || !['owner','admin'].includes(profile.role))return NextResponse.json({error:'Forbidden'},{status:403});
+ if(profile?.is_suspended!==false || !['owner','admin','superadmin'].includes(profile.role))return NextResponse.json({error:'Forbidden'},{status:403});
  const [ps,rs,es]=await Promise.all([db.from('properties').select('id,name'),db.from('rent_payments').select('property_id,received_on,amount,reference'),db.from('expenses').select('property_id,incurred_on,amount,category,note')]);
  if(ps.error||rs.error||es.error) return NextResponse.json({error:'Unable to prepare report'},{status:500});
  const names=new Map((ps.data||[]).map(x=>[x.id,x.name]));

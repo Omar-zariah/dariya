@@ -125,6 +125,7 @@ export async function middleware(request: NextRequest) {
 
   // Enforce strict role isolation
   for (const { prefix, role: required } of ROLE_PREFIXES) {
+    if (role === 'superadmin' && required === 'admin') continue;
     if (pathname.startsWith(prefix) && role !== required) {
       return localRedirect(home);
     }

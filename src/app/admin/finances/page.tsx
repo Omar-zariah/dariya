@@ -2,7 +2,7 @@ import { currentUser } from '@/lib/auth';
 import { language } from '@/lib/i18n-server';
 import { money, dateText } from '@/lib/i18n';
 import { Card, Alert, Empty, Field, Status } from '@/components/ui';
-import { setSubscription, setPlanPrice, addTenant, addContract, recordRent, createExpense, verifyManualPayment, recordUtilityBill } from '@/actions/data';
+import { setSubscription, addTenant, addContract, recordRent, createExpense, verifyManualPayment, recordUtilityBill } from '@/actions/data';
 import { Wallet, FileText, Users, TrendingUp, TrendingDown, Plus, CreditCard, CheckCircle2, XCircle, Zap, ShieldAlert } from 'lucide-react';
 
 export default async function AdminFinances({ searchParams }: { searchParams: Promise<{ error?: string; notice?: string }> }) {
@@ -216,22 +216,6 @@ export default async function AdminFinances({ searchParams }: { searchParams: Pr
         </Card>
       </div>
 
-      {/* Subscription pricing config */}
-      <Card className="panel">
-        <h2 className="section-title">Configuration des tarifs</h2>
-        <div className="three">
-          {(plans || []).map(p => (
-            <form action={setPlanPrice} key={p.id} className="stack">
-              <input type="hidden" name="plan_id" value={p.id} />
-              <b>{p.name}</b>
-              <Field name="price" label={p.id === 'full' ? '% des loyers perçus' : 'MAD par mois'} type="number" min={1} step="0.01"
-                value={p.id === 'full' ? p.percent_of_collected_rent : p.monthly_mad} />
-              <button className="btn light">Mettre à jour</button>
-            </form>
-          ))}
-        </div>
-      </Card>
-
       {/* Plan proposal */}
       <div className="two panel">
         <Card>
@@ -248,9 +232,7 @@ export default async function AdminFinances({ searchParams }: { searchParams: Pr
               {(properties || []).map(p => <option key={p.id} value={p.id}>{p.name} ({ownerName(p.owner_id)})</option>)}
             </Field>
             <Field name="plan_id" label="Plan">
-              <option value="basic">Basic</option>
-              <option value="care">Care</option>
-              <option value="full">Full management</option>
+              {plans?.filter(p=>p.is_active).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
             </Field>
             <button className="btn">Créer la proposition</button>
           </form>

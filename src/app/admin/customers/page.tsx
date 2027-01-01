@@ -101,7 +101,7 @@ export default async function AdminCustomers({ searchParams }: { searchParams: P
                 )}
               </div>
 
-              {p.id !== me.id && (
+              {p.id !== me.id && (p.role !== 'admin' || me.role === 'superadmin') && (
                 <form action={toggleUserSuspension}>
                   <input type="hidden" name="user_id" value={p.id} />
                   <input type="hidden" name="suspend" value={p.is_suspended ? 'false' : 'true'} />

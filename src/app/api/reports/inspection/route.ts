@@ -62,7 +62,7 @@ export async function GET(request: NextRequest) {
   // 3. Security check: user must be property owner, assigned agent, or admin
   const isOwner = property?.owner_id === user.id;
   const isAgent = inspection.agent_id === user.id;
-  const isAdmin = profile.role === 'admin';
+  const isAdmin = ['admin','superadmin'].includes(profile.role);
 
   if (!isOwner && !isAgent && !isAdmin) {
     return NextResponse.json({ error: 'Access denied' }, { status: 403 });

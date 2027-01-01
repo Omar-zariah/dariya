@@ -73,3 +73,6 @@ Local production build with Supabase disabled. Typecheck, build and workflow syn
 
 ### Superadmin
 Local typecheck, unit suite and disposable PostgreSQL role checks passed. Migration 013 tests cover ignored signup metadata, admin denial and self-promotion, protected profile visibility, aggregate access, lack of ordinary admin inheritance and suspension. Browser workflow syntax checked. Five-role redirect and translated responsive overview checks require the disposable Supabase CI stack and remain pending.
+
+### Platform controls (014)
+Passed npm run typecheck, build (53 pages), test:unit (7 tests), test:schema (14 migrations), test:structure and test:postgres. The rollback-only PostgreSQL suite checks inherited operations, regular admin denial, plan updates, cancellation, staff promotion and suspension, protected superadmins, change history, quote fee cap and payment refund threshold. Workflow syntax checked with node --check. Browser assertions cover the six dashboard tabs in three languages, admin navigation and pricing persistence. These browser checks and real Supabase integration remain unexecuted because the isolated local stack on port 54321 is offline. No production testing or migration performed.

@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import { Controls } from './controls';
 import { z } from 'zod';
 import { ShieldCheck, Users, Mail, UserRoundMinus, LogOut } from 'lucide-react';
 import { requireRole } from '@/lib/auth';
@@ -14,13 +16,23 @@ const overview = z.object({
 });
 const path = '/superadmin/dashboard';
 
-export default async function SuperadminDashboard() {
+export default async function SuperadminDashboard({searchParams}:{searchParams:Promise<{tab?:string;page?:string;saved?:string;error?:string}>}) {
   const { db } = await requireRole(['superadmin']);
   const lang = await language();
   const l = copy(lang);
   const t = labels(lang);
+  const params=await searchParams;
+  const tabs=[
+    ['home',t.dashboard],['staff',l('Utilisateurs','Users','المستخدمون')],
+    ['payments',l('Transactions','Transactions','المعاملات')],
+    ['subscriptions',l('Abonnements','Subscriptions','الاشتراكات')],
+    ['pricing',l('Tarifs et règles','Fees and rules','الرسوم والقواعد')],
+    ['history',l('Historique','History','السجل')]
+  ];
+  const tab=tabs.find(([id])=>id===params.tab)?.[0]??'home';
+  const page=Math.min(100000,Math.max(1,Math.floor(Number(params.page))||1));
   const roles = {...t, superadmin:l('Superadministrateur','Superadmin','المشرف العام')};
-  const {data,error} = await db.rpc('superadmin_overview');
+  const {data,error} = tab==='home'?await db.rpc('superadmin_overview'):{data:null,error:null};
   const result = overview.safeParse(data);
   const stats = !error && result.success ? result.data : null;
   const rows = (['owner','agent','provider','admin','superadmin'] as const).map(key=>({
@@ -34,16 +46,18 @@ export default async function SuperadminDashboard() {
   return <div className={styles.shell} dir={lang==='ar'?'rtl':'ltr'}>
     <header>
       <Wordmark/>
-      <Locales lang={lang} path={path}/>
+      <Locales lang={lang} path={path+'?tab='+tab}/>
       <form action={logout}><button><LogOut size={17}/>{t.signout}</button></form>
     </header>
     <main>
       <section>
         <span><ShieldCheck size={20}/>{roles.superadmin}</span>
-        <h1>{l('Accès à la plateforme','Platform access','الوصول إلى المنصة')}</h1>
-        <p>{l('Vue globale des comptes et invitations en lecture seule.','Read-only overview of accounts and invitations.','نظرة عامة على الحسابات والدعوات للقراءة فقط.')}</p>
+        <h1>{l('Pilotage de DARIYA','Platform controls','إدارة منصة داريا')}</h1>
+        <Link href="/admin/dashboard">{l('Ouvrir les opérations','Open operations dashboard','فتح لوحة العمليات')} →</Link>
       </section>
-      {!stats ? <p role="alert">{l('Données indisponibles. Réessayez plus tard.','Data unavailable. Try again later.','البيانات غير متاحة. حاول لاحقًا.')}</p> : <>
+      <nav>{tabs.map(([id,label])=><Link aria-current={tab===id?'page':undefined} key={id} href={path+'?tab='+id}>{label}</Link>)}</nav>
+      {params.error?<p role="alert">{l('Modification refusée. Vérifiez les données et le statut.','Change refused. Check the details and current status.','تم رفض التغيير. تحقق من البيانات والحالة.')}</p>:params.saved&&<p role="status">{l('Modification enregistrée','Change saved','تم حفظ التغيير')}</p>}
+      {tab!=='home'?<article className={styles.controls}><Controls db={db} lang={lang} tab={tab} page={page}/></article>:!stats ? <p role="alert">{l('Données indisponibles. Réessayez plus tard.','Data unavailable. Try again later.','البيانات غير متاحة. حاول لاحقًا.')}</p> : <>
         <dl>
           <div><dt><Users/>{active}</dt><dd>{format(total-suspended)}</dd></div>
           <div><dt><UserRoundMinus/>{paused}</dt><dd>{format(suspended)}</dd></div>
