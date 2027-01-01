@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 
 const ROLE_HOME: Record<string, string> = {
+  superadmin: '/superadmin/dashboard',
   admin:    '/admin/dashboard',
   agent:    '/agent/dashboard',
   provider: '/provider/dashboard',
@@ -9,6 +10,7 @@ const ROLE_HOME: Record<string, string> = {
 };
 
 const ROLE_PREFIXES: Array<{ prefix: string; role: string }> = [
+  { prefix: '/superadmin', role: 'superadmin' },
   { prefix: '/owner',    role: 'owner' },
   { prefix: '/admin',    role: 'admin' },
   { prefix: '/agent',    role: 'agent' },

@@ -155,7 +155,10 @@ export async function toggleUserSuspension(fd: FormData) {
       suspended_at: suspend ? new Date().toISOString() : null,
       suspension_reason: suspend ? (reason || 'Suspendu par un administrateur') : null,
     })
-    .eq('id', targetUserId);
+    .eq('id', targetUserId)
+    .neq('role', 'superadmin')
+    .select('id')
+    .single();
 
   if (error) fail('/admin/customers', error.message);
 

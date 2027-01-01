@@ -70,3 +70,6 @@ Rounded skyline and account frame: local typecheck and build passed. Chrome chec
 
 ### Responsive navigation and accounts
 Local production build with Supabase disabled. Typecheck, build and workflow syntax check passed. Chrome checked landing, login, signup, forgot and reset pages in FR, AR and EN at 17 widths from 320 to 1920 including 820 × 390. No document overflow. Closed details navigation reported internal overflow while hidden. Open menu passed width, touch, Escape, Enter and room-link checks. Axe WCAG A/AA scans at 375 and 1440 reported no violations. Authenticated dashboard and tenant tests pending isolated CI.
+
+### Superadmin
+Local typecheck, unit suite and disposable PostgreSQL role checks passed. Migration 013 tests cover ignored signup metadata, admin denial and self-promotion, protected profile visibility, aggregate access, lack of ordinary admin inheritance and suspension. Browser workflow syntax checked. Five-role redirect and translated responsive overview checks require the disposable Supabase CI stack and remain pending.

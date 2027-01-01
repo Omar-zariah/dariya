@@ -93,3 +93,6 @@ Run integration tests with a real **development** Supabase project. See `docs/AN
 ## Brand / intellectual property
 `DARIYA` is a proposed name, **not trademark-checked**. No third-party endorsement is claimed. Retained old research may contain cited links and must be independently rechecked before marketing.
 # dariya
+
+### Superadmin access
+Apply migrations 001–013 in order in an isolated Supabase project. Create a dedicated confirmed account without property or provider assignments. A trusted database operator can set public.profiles.role to superadmin for the verified UUID only. Never grant this through invitations or sign-up metadata. Sign in again to open /superadmin/dashboard. The overview RPC returns aggregate account and open invitation counts. Regular admin permissions remain separate. To revoke access, suspend the dedicated profile through trusted database administration.

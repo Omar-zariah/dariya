@@ -95,6 +95,7 @@ async function pageFor() {
   return context.newPage()
 }
 const roles=['owner','admin','agent','provider']
+const portals=[...roles,'superadmin']
 const pages={}, ids={},emails={}
 async function account(name) {
   const role=name==='other'?'owner':name
@@ -112,7 +113,21 @@ async function run(){
     await new Promise(resolve=>setTimeout(resolve,500))
   }
   browser=await chromium.launch({channel:'chrome',headless:true})
-  for(const name of [...roles,'other'])await test('login '+name,()=>account(name))
+  for(const name of [...portals,'other'])await test('login '+name,()=>account(name))
+  await test('superadmin overview',async()=>{
+    const page=pages.superadmin
+    for(const lang of ['fr','ar','en']){
+      const path='/superadmin/dashboard'
+      check(await visit(page,'/api/locale?lang='+lang+'&next='+path)===path,'overview destination')
+      check(await page.locator('tbody tr').count()===5,'role breakdown')
+      check(await page.locator('html').getAttribute('lang')===lang,'overview language')
+      for(const width of [375,1440]){
+        await page.setViewportSize({width,height:850})
+        await page.evaluate(()=>document.fonts.ready)
+        check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overview overflow')
+      }
+    }
+  })
   const {owner:o,admin:a,agent:g,provider:p,other:b}=pages
   for(const role of ['public',...roles]) await test('responsive '+role,async()=>{
     const page=pages[role]||await pageFor()
@@ -226,8 +241,8 @@ async function run(){
       check(await pages[role].locator('h1').count()>0,'missing heading')
     }
   })
-  for(const role of roles)await test(role+' redirects',async()=>{
-    for(const other of roles.filter(r=>r!==role)){
+  for(const role of portals)await test(role+' redirects',async()=>{
+    for(const other of portals.filter(r=>r!==role)){
       detail='cross-role '+other
       const res=await pages[role].request.get('/'+other+'/dashboard',{maxRedirects:0})
       check([307,308].includes(res.status()),'redirect status '+res.status())

@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { configured, supabaseServer } from '@/lib/supabase/server';
 
-export type Role = 'owner' | 'admin' | 'agent' | 'provider';
+export type Role = 'owner' | 'admin' | 'agent' | 'provider' | 'superadmin';
 
 export interface AuthProfile {
   id: string;
@@ -16,6 +16,7 @@ export interface AuthProfile {
 /** Canonical home URL for each role */
 export function roleHome(role: Role | string): string {
   switch (role) {
+    case 'superadmin': return '/superadmin/dashboard';
     case 'admin': return '/admin/dashboard';
     case 'agent': return '/agent/dashboard';
     case 'provider': return '/provider/dashboard';
