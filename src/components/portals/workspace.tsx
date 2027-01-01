@@ -44,7 +44,7 @@ export function Workspace({children,role,lang,name}:{children:React.ReactNode;ro
         </Link>
         <Locales path={path} lang={lang}/>
       </header>
-      {section&&section!=='dashboard'&&<div className="trail"><Link href={home}><LayoutDashboard size={16}/>{t.dashboard}</Link><span aria-hidden="true">/</span>{t[section]}</div>}
+      {section&&section!=='dashboard'&&<div className="trail"><a href={home}><LayoutDashboard size={16}/>{t.dashboard}</a><span aria-hidden="true">/</span>{t[section]}</div>}
       {children}
     </main>
     <nav className="quick-nav" aria-label={l('Raccourcis','Shortcuts','اختصارات')}>

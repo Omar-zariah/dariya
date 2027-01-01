@@ -168,12 +168,18 @@ async function run(){
             check(await shortcuts.count()===3&&await shortcuts.first().isVisible(),'mobile shortcuts')
             check(await shortcuts.first().getAttribute('aria-current')==='page','current dashboard')
             detail=lang+' open shortcut'
+            const destination=await shortcuts.nth(1).getAttribute('href')
             await shortcuts.nth(1).click({timeout})
+            await page.waitForURL(base+destination,{timeout})
             await page.locator('.trail a').waitFor({timeout})
             detail=lang+' return via breadcrumb'
+            check(await page.locator('.trail a').getAttribute('href')===path,'breadcrumb destination')
             await page.locator('.trail a').click({timeout})
+            detail=lang+' dashboard URL after breadcrumb'
             await page.waitForURL(base+path,{timeout})
+            detail=lang+' dashboard content after breadcrumb'
             await page.locator('.metrics4').waitFor({timeout})
+            check(await page.locator('html').getAttribute('lang')===lang,'language changed on return')
             detail=lang+' expand menu'
             await page.locator('.toggle4').click({timeout})
             await page.locator('#links4').waitFor({timeout})
